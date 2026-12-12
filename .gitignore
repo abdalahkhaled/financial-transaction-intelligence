@@ -1,0 +1,31 @@
+# Large database & binary files (GitHub limit is 100 MB per file)
+*.bak
+*.mdf
+*.ldf
+*.bacpac
+
+# Raw & exported data files
+*.csv
+*.json
+*.parquet
+*.xlsx
+
+# Python environment & cache
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.ipynb_checkpoints/
+
+# Power BI temp/cache
+*.pbix.tmp
+
+# Ignore early dev duplicates at root (clean versions are inside Data_Engineering_Package/)
+/etl/
+/sql/
+/Dataset_Profiling_Report.pdf
+/Medallion_Architecture.pdf
+/OLAP_Operations_Report.pdf
+/OLAP_Operations_Report.png
+/Star_Schema_Design.pdf
