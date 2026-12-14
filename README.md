@@ -58,7 +58,7 @@ financial-transaction-intelligence/
 - **OLAP Server Architecture:** **ROLAP** (with SQL Server Specialized SQL extensions `ROLLUP`, `PIVOT`, and covering `INCLUDE` indexes)
 - **Fact Table:** `gold.Fact_Transactions` (**13,305,915 rows** — 1 row per transaction)
 - **Dimensions:** `Dim_Customer` (2,000), `Dim_Card` (6,146), `Dim_Date` (3,591 days, 2010–2019), `Dim_Merchant` (MCC-enriched), `Dim_Location` (25,425 unique locations)
-- **Fraud Distribution:** `13,332` Fraud (`0.15%`) | `8,901,631` Legit | `4,390,952` Unlabeled (`NULL`)
+- **Fraud Distribution:** `13,332` Fraud (`0.15% of the 8,914,963 labelled transactions`) | `8,901,631` Legit | `4,390,952` Unlabeled (`NULL`)
 
 ---
 
