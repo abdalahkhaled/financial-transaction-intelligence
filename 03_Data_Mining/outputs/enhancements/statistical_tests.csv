@@ -1,0 +1,6 @@
+test,statistic,p_value,effect_size_cramers_v
+channel x fraud chi-square,38468.716833462386,0.0,0.06568921584316043
+year x fraud chi-square,5535.678314123246,0.0,0.0249187153918439
+amount fraud vs legit Mann-Whitney,78119571704.0,0.0,0.31651240838523154
+hour fraud vs legit Mann-Whitney,57496875791.5,5.222779144458659e-10,-0.031032188582540532
+velocity prior-count fraud vs legit Mann-Whitney,51914896482.0,6.027481626887805e-138,-0.12510266111599522

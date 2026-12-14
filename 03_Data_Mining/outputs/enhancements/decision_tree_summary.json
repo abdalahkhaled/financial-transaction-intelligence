@@ -1,0 +1,7 @@
+{
+  "tree_precision_at_0.5": 0.6728329809725159,
+  "tree_recall_at_0.5": 0.9360294117647059,
+  "tree_pr_auc": 0.8322341307871599,
+  "final_model_pr_auc_2019": 0.684,
+  "note": "Tree is an interpretable rule summary, not the delivered model."
+}
