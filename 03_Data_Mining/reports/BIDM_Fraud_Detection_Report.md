@@ -87,4 +87,5 @@ The dataset is consistent with IBM's synthetic TabFormer credit-card data (Padhi
 4. Add minute-level timestamps and device/session data in future data collection to enable velocity features.
 
 ### 8. Deliverables
-Training code (`fraud_model.py`), saved model (`fraud_model.joblib`), metrics (`fraud_metrics.json`), insights tables and charts (`outputs/insights/`), including the 2019 precision-recall curve.
+Training code (src/final_fix_analysis.py), saved model (outputs/fraud_model_final.joblib), metrics (outputs/final_fixes/metrics.json), insights tables and charts (outputs/insights/). Merchant-category rankings use categories with at least 1,000 transactions unless stated otherwise.
+
