@@ -66,3 +66,10 @@ financial-transaction-intelligence/
 3. Update `DATA_DIR` in `Data_Engineering_Package/01_ETL_Pipeline/full_etl_pipeline.py` and run it.
 4. Run `Data_Engineering_Package/02_SQL_Queries/02_indexing.sql` in SSMS.
 5. Start EDA using `02_EDA_and_Feature_Engineering/sql_connector_starter.py`!
+
+## Project status
+- Stages 1-3 Data Engineering: complete (star schema, ETL, OLAP).
+- Stage 4 EDA: complete, executed notebook in 02_EDA_and_Feature_Engineering.
+- Stage 5 Data Mining: complete, fraud classification (final PR-AUC 0.684) and K-Means customer segmentation (k=4) in 03_Data_Mining, with reports, outputs and final model.
+- Stage 6 Dashboards: in progress by dashboard team.
+- Stage 7 Insights and recommendations: in progress.
