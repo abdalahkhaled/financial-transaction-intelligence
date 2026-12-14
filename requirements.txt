@@ -9,6 +9,6 @@ pyodbc==5.5.0
 SQLAlchemy==2.1.10
 nbconvert==7.18.0
 joblib==1.6.0
-matplotlib
-ipykernel
-scipy
+matplotlib==3.11.2
+ipykernel==7.4.0
+scipy==1.18.1
