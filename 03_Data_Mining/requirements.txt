@@ -11,3 +11,4 @@ nbconvert==7.18.0
 matplotlib
 joblib==1.6.0
 ipykernel
+scipy
