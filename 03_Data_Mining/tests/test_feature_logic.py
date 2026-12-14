@@ -48,9 +48,13 @@ def test_model_trains_and_scores():
     scores = model.predict_proba(df[FEATURES])[:, 1]
     assert len(scores) == len(df)
     assert ((scores >= 0) & (scores <= 1)).all()
-
+def test_final_model_has_no_snapshot_features():
+    snapshot = {"current_age", "yearly_income", "total_debt", "credit_score", "num_credit_cards", "age_group", "amount_to_income"}
+    from final_fix_analysis import final_num, final_cat
+    assert not snapshot.intersection(final_num + final_cat)
 
 if __name__ == "__main__":
     test_add_features_creates_all_model_features()
     test_model_trains_and_scores()
+    test_final_model_has_no_snapshot_features()
     print("All tests passed")
