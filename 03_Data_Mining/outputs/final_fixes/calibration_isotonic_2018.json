@@ -1,0 +1,8 @@
+{
+  "fitted_on": "2018 validation only",
+  "brier_uncalibrated_2019": 0.027835797869490995,
+  "brier_isotonic_2019": 0.0006367592964878553,
+  "mean_score_2019": 0.06626244022871118,
+  "mean_calibrated_2019": 0.0017841656044241866,
+  "actual_fraud_rate_2019": 0.001749558429462564
+}

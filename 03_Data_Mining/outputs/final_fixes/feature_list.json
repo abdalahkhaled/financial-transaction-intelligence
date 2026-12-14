@@ -1,0 +1,29 @@
+{
+  "numeric": [
+    "amount",
+    "transaction_hour",
+    "is_weekend",
+    "is_refund",
+    "has_chip",
+    "credit_limit",
+    "amount_to_limit",
+    "hour_sin",
+    "hour_cos"
+  ],
+  "categorical": [
+    "use_chip",
+    "card_brand",
+    "card_type",
+    "mcc_description",
+    "merchant_state"
+  ],
+  "removed_snapshot": [
+    "current_age",
+    "yearly_income",
+    "total_debt",
+    "credit_score",
+    "num_credit_cards",
+    "age_group",
+    "amount_to_income"
+  ]
+}

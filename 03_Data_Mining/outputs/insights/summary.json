@@ -1,0 +1,9 @@
+{
+  "labeled_transactions": 8914963,
+  "fraud": 13332,
+  "fraud_rate_pct": 0.14954633014180765,
+  "years": [
+    2010,
+    2019
+  ]
+}
