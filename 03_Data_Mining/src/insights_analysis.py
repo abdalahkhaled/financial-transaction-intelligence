@@ -1,3 +1,4 @@
+# RETIRED: uses the with-snapshot model. Final model: src/final_fix_analysis.py -> outputs/fraud_model_final.joblib
 """EDA insights + feature importance + segment fraud link.
 
 Reads data/fraud_labeled.parquet, outputs/customer_segments.csv and
