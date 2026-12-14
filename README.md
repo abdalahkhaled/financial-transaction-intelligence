@@ -28,6 +28,7 @@ financial-transaction-intelligence/
 │
 ├── 02_EDA_and_Feature_Engineering/         # ✅ COMPLETED (Stage 4)
 │   ├── EDA_and_Feature_Engineering_executed.ipynb  # Executed EDA notebook with outputs
+│   ├── sql_connector_starter.py            # SQL Server -> Pandas starter
 │   ├── 01_validation.sql                   # Row-count and label validation
 │   ├── 02_customer_mart.sql                 # Customer feature mart
 │   ├── 03_fraud_extract.sql                 # Labelled fraud extract
