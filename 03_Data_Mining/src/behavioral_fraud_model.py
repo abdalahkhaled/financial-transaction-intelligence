@@ -1,3 +1,4 @@
+# Note: prior-behaviour features are computed from labelled transactions only; unlabelled transactions are not in the training file.
 """Fraud model without planted location/category signals.
 
 Builds strictly-prior customer behaviour features (expanding history shifted
