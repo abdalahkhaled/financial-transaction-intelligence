@@ -26,14 +26,14 @@ financial-transaction-intelligence/
 │   └── 05_Reports/
 │       └── Full_Data_Engineering_Report.pdf# Complete DE & OLAP technical report
 │
-├── 02_EDA_and_Feature_Engineering/         # 🔜 NEXT (Stage 4)
+├── 02_EDA_and_Feature_Engineering/         #  COMPLETED (Stage 4)
 │   ├── README.md
 │   └── sql_connector_starter.py            # Ready-to-run SQL Server -> Pandas starter
 │
-├── 03_Data_Mining/                         # 🔜 UPCOMING (Stage 5)
+├── 03_Data_Mining/                         #  COMPLETED (Stage 5)
 │   └── README.md                           # Clustering & Fraud Classification guidelines
 │
-├── 04_Dashboards/                          # 🔜 UPCOMING (Stage 6)
+├── 04_Dashboards/                          # 🔜 IN PROGRESS (Stage 6)
 │   └── README.md                           # Power BI (.pbix) & Streamlit + Plotly
 │
 ├── .gitignore                              # Excludes *.bak, raw CSV/JSON, & cache files
@@ -67,9 +67,3 @@ financial-transaction-intelligence/
 4. Run `Data_Engineering_Package/02_SQL_Queries/02_indexing.sql` in SSMS.
 5. Start EDA using `02_EDA_and_Feature_Engineering/sql_connector_starter.py`!
 
-## Project status
-- Stages 1-3 Data Engineering: complete (star schema, ETL, OLAP).
-- Stage 4 EDA: complete, executed notebook in 02_EDA_and_Feature_Engineering.
-- Stage 5 Data Mining: complete, fraud classification (final PR-AUC 0.684) and K-Means customer segmentation (k=4) in 03_Data_Mining, with reports, outputs and final model.
-- Stage 6 Dashboards: in progress by dashboard team.
-- Stage 7 Insights and recommendations: in progress.
