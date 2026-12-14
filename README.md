@@ -26,18 +26,27 @@ financial-transaction-intelligence/
 │   └── 05_Reports/
 │       └── Full_Data_Engineering_Report.pdf# Complete DE & OLAP technical report
 │
-├── 02_EDA_and_Feature_Engineering/         #  COMPLETED (Stage 4)
-│   ├── README.md
-│   └── sql_connector_starter.py            # Ready-to-run SQL Server -> Pandas starter
+├── 02_EDA_and_Feature_Engineering/         # ✅ COMPLETED (Stage 4)
+│   ├── EDA_and_Feature_Engineering_executed.ipynb  # Executed EDA notebook with outputs
+│   ├── 01_validation.sql                   # Row-count and label validation
+│   ├── 02_customer_mart.sql                 # Customer feature mart
+│   ├── 03_fraud_extract.sql                 # Labelled fraud extract
+│   └── 04_eda_aggregates.sql                # EDA aggregate queries
 │
-├── 03_Data_Mining/                         #  COMPLETED (Stage 5)
-│   └── README.md                           # Clustering & Fraud Classification guidelines
+├── 03_Data_Mining/                         # ✅ COMPLETED (Stage 5)
+│   ├── src/                                # K-Means, fraud classification, enhancements, demo
+│   ├── outputs/                            # Segments, metrics, final model, insights, enhancements
+│   ├── reports/                            # Fraud + segmentation reports (PDF/MD), appendix, charts
+│   ├── tests/                              # Feature-logic tests
+│   ├── BIDM_Model_Card.md                  # Final model card
+│   ├── requirements.txt                    # Pinned dependencies
+│   └── run_all.ps1                         # One-script rerun from restored warehouse
 │
 ├── 04_Dashboards/                          # 🔜 IN PROGRESS (Stage 6)
 │   └── README.md                           # Power BI (.pbix) & Streamlit + Plotly
 │
 ├── .gitignore                              # Excludes *.bak, raw CSV/JSON, & cache files
-└── requirements.txt                        # Python dependencies
+└── requirements.txt                        # Pinned Python dependencies
 ```
 
 ---
