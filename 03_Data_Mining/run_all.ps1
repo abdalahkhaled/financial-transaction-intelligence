@@ -5,8 +5,6 @@ pip install -r requirements.txt
 python src\extract_data.py customer
 python src\extract_data.py fraud
 python src\kmeans_segments.py
-python src\fraud_model.py
-python src\insights_analysis.py
 python src\gap_fix_analysis.py
 python src\behavioral_fraud_model.py
 python src\final_fix_analysis.py
