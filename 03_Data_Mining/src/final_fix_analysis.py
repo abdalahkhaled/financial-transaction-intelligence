@@ -35,6 +35,8 @@ CATEGORICAL = ["use_chip", "card_brand", "card_type", "mcc_description",
                "merchant_state", "age_group"]
 SNAPSHOT = ["current_age", "yearly_income", "total_debt", "credit_score",
             "num_credit_cards", "age_group", "amount_to_income"]
+final_num = [c for c in NUMERIC if c not in SNAPSHOT]
+final_cat = [c for c in CATEGORICAL if c not in SNAPSHOT]
 ALERT_BUDGETS = [500, 1000, 2000, 5000, 10000]
 
 
