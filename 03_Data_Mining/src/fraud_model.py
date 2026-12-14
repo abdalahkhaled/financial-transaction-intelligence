@@ -1,3 +1,4 @@
+# RETIRED: with-snapshot variant, not the delivered model. Final model: src/final_fix_analysis.py -> outputs/fraud_model_final.joblib
 """Fraud classification training from data/fraud_labeled.parquet.
 
 Temporal split: train <= 2017, validate 2018 (threshold), test 2019.
