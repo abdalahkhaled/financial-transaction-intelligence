@@ -30,7 +30,7 @@ Documentation note: the `effect_size_cramers_v` column in `statistical_tests.csv
 
 ## 3. Segmentation method comparison — with its limits
 
-At the same k=4: K-Means silhouette 0.171, above GMM 0.115, with RFM as a baseline at -0.014. The comparison does not prove K-Means is best in absolute terms: GMM at k=2 reached silhouette 0.232, and BIC keeps falling to k=6. The correct justification: k=4 was chosen for actionability and segment interpretability, and within that constraint K-Means beat the alternatives at the same k.
+At the same k=4: K-Means silhouette 0.171, above GMM 0.115, with RFM as a baseline at -0.014. The comparison does not prove K-Means is best in absolute terms: GMM at k=2 reached silhouette 0.232, and BIC rises at k=5 before falling at k=6. The correct justification: k=4 was chosen for actionability and segment interpretability, and within that constraint K-Means beat the alternatives at the same k.
 
 ## 4. Merchant-category Beta-Binomial risk
 
@@ -50,4 +50,4 @@ Recall outside Italy in 2019 cannot be computed because there is no fraud there.
 
 ## Association rules
 
-Rules learned from 2010-2018 and evaluated in 2019. The highest lift was 64.4 for the online-with-refund rule, but rule coverage of 2019 fraud was zero, because the fraud pattern moved entirely to Italy. The rules are a supplementary analysis showing the pattern shift, not a core technique.
+Rules learned from 2010-2018 and evaluated in 2019. The highest lift was 64.4 for the online-with-refund rule, but coverage of 2019 fraud by that highest-lift rule was zero, because the fraud pattern moved entirely to Italy. The rules are a supplementary analysis showing the pattern shift, not a core technique.
