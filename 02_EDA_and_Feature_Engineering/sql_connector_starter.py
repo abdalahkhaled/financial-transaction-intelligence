@@ -20,7 +20,7 @@ engine = create_engine(CONN_STR)
 
 def load_customer_analytics_mart() -> pd.DataFrame:
     """
-    Pull aggregated customer-level behavioral metrics (2,000 rows)
+    Pull aggregated customer-level behavioral metrics (1,219 active customers; 781 inactive customers have no transactions)
     directly from SQL Server for Customer EDA & RFM/K-Means Clustering.
     """
     query = """
