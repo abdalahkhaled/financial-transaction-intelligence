@@ -6,7 +6,7 @@
    ```bash
    pip install -r requirements.txt
    ```
-3. Run `sql_connector_starter.py` to test your SQL Server connection and pull the Customer Analytics Mart (`2,000` rows).
+3. Run `sql_connector_starter.py` to test your SQL Server connection and pull the Customer Analytics Mart (1,219 active-customer rows).
 
 ## Key Findings to Remember from Stage 1–3
 - **Time Span:** `2010-01-01` to `2019-10-31` (2019 has 10 months only).
