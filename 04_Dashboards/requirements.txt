@@ -1,0 +1,8 @@
+# Tested with streamlit 1.68.0, pandas 3.0.5, plotly 7.2.0, pyodbc 5.5.0
+streamlit>=1.50
+pandas
+numpy
+plotly
+pyodbc
+joblib
+scikit-learn  # needed to unpickle the fraud model; match the version used in training
