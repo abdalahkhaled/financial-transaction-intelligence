@@ -1,0 +1,2 @@
+Metric,Sample_N,Mean,Median,Std_Dev,Q1,Q3,IQR,P95,P99,Skewness,Kurtosis,Outliers_Pct
+Purchases ($),351480,53.14,32.71,82.04,11.21,68.82,57.61,160.0,361.57,9.176,201.316,5.36

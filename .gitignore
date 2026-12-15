@@ -3,9 +3,11 @@
 *.mdf
 *.ldf
 *.bacpac
+*.zip
 
 # Raw & exported data files
 *.csv
+!02_EDA_and_Feature_Engineering/stats_output/*.csv
 *.json
 *.parquet
 *.xlsx

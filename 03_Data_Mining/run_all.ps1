@@ -11,5 +11,5 @@ python src\final_fix_analysis.py
 python src\enhancement_analysis.py
 python tests\test_feature_logic.py
 python src\predict_demo.py
-python -m jupyter nbconvert --to notebook --execute ..\02_EDA_and_Feature_Engineering\EDA_and_Feature_Engineering.ipynb --output EDA_and_Feature_Engineering_executed.ipynb --output-dir ..\02_EDA_and_Feature_Engineering
+python -m jupyter nbconvert --to notebook --execute ..\02_EDA_and_Feature_Engineering\EDA_and_Feature_Engineering.ipynb --output EDA_and_Feature_Engineering.ipynb --output-dir ..\02_EDA_and_Feature_Engineering
 Write-Host "All steps finished. Outputs in outputs\, executed notebook in ..\02_EDA_and_Feature_Engineering\"

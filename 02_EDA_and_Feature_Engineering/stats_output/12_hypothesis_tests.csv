@@ -1,0 +1,3 @@
+Test,Statistic,p_value,Effect_Size
+Welch's t-test (Fraud vs Legit Amount),36.3993,1.1759e-276,Mean Fraud=$110.23 vs Legit=$42.85
+Chi-Square (Payment Channel vs Fraud),38468.7168,0.0000e+00,Cramer's V=0.0657 (dof=2)

@@ -1,0 +1,4 @@
+use_chip,legit_count,fraud_count,total_labeled,fraud_rate_pct
+Online Transaction,1035196,8779,1043975,0.8409
+Chip Transaction,3199600,3176,3202776,0.0992
+Swipe Transaction,4666835,1377,4668212,0.0295

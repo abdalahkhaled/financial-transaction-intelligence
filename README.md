@@ -27,12 +27,11 @@ financial-transaction-intelligence/
 │       └── Full_Data_Engineering_Report.pdf# Complete DE & OLAP technical report
 │
 ├── 02_EDA_and_Feature_Engineering/         # ✅ COMPLETED (Stage 4)
-│   ├── EDA_and_Feature_Engineering_executed.ipynb  # Executed EDA notebook with outputs
-│   ├── sql_connector_starter.py            # SQL Server -> Pandas starter
-│   ├── 01_validation.sql                   # Row-count and label validation
-│   ├── 02_customer_mart.sql                 # Customer feature mart
-│   ├── 03_fraud_extract.sql                 # Labelled fraud extract
-│   └── 04_eda_aggregates.sql                # EDA aggregate queries
+│   ├── README.md                           # Stage 4 guide & key findings
+│   ├── eda_statistics.py                   # SQL -> Stats, Hypothesis Tests, Features & Charts
+│   ├── EDA_and_Feature_Engineering.ipynb   # Executed EDA notebook (tables + embedded charts)
+│   ├── charts/                             # 5 high-resolution EDA visualizations (.png)
+│   └── stats_output/                       # 12 CSV statistical & feature-mart tables
 │
 ├── 03_Data_Mining/                         # ✅ COMPLETED (Stage 5)
 │   ├── src/                                # K-Means, fraud classification, enhancements, demo
@@ -75,5 +74,5 @@ financial-transaction-intelligence/
 2. Run `Data_Engineering_Package/02_SQL_Queries/01_ddl_schema.sql` in SSMS.
 3. Update `DATA_DIR` in `Data_Engineering_Package/01_ETL_Pipeline/full_etl_pipeline.py` and run it.
 4. Run `Data_Engineering_Package/02_SQL_Queries/02_indexing.sql` in SSMS.
-5. Start EDA using `02_EDA_and_Feature_Engineering/sql_connector_starter.py`!
+5. Run `python 02_EDA_and_Feature_Engineering/eda_statistics.py` to regenerate all EDA statistics, feature marts, and charts!
 
