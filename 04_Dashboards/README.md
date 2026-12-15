@@ -1,8 +1,12 @@
 # Stage 6: Interactive BI & ML Decision Dashboards
 
-This folder contains the **FTIP (Financial Transaction Intelligence Platform)** interactive web dashboard built with **Streamlit + Plotly**, connected live to **`FinancialDW.gold`** in Microsoft SQL Server and integrated with the Stage 5 Data Mining models.
+This folder contains the **FTIP (Financial Transaction Intelligence Platform)** interactive web dashboard built with **Streamlit + Plotly**, designed with a **dual-source architecture**:
+- **Local Live SQL Mode (`● FinancialDW Live`):** Connects directly to **`FinancialDW.gold`** (`13,305,915` rows) in Microsoft SQL Server when running locally on Windows.
+- **Cloud Snapshot Mode (`● Cloud Snapshot Mode`):** Automatically falls back to pre-aggregated Parquet & JSON snapshots (`04_Dashboards/cache/`, `7.94 MB` total) when SQL Server is unavailable or when hosted on **Streamlit Community Cloud** (Linux).
 
-> **Note on Power BI (`.pbix`):** Because the Power BI report file exceeds GitHub's size limit when bundled with cached warehouse snapshots, it is shared separately via Drive alongside `FinancialDW.bak`. Both Power BI and the Streamlit dashboard share the same `FinancialDW.gold` Pure Star Schema.
+Both modes integrate live with the Stage 5 Data Mining artifacts in `../03_Data_Mining/outputs/`.
+
+> **Note on Power BI (`.pbix`):** Because the Power BI report file exceeds GitHub's size limit when bundled alongside warehouse data, it is shared separately via Drive alongside `FinancialDW.bak`. Both Power BI and the Streamlit dashboard share the same `FinancialDW.gold` Pure Star Schema.
 
 ---
 
@@ -10,9 +14,24 @@ This folder contains the **FTIP (Financial Transaction Intelligence Platform)** 
 
 ```text
 04_Dashboards/
-├── README.md           # You are here — architecture, views & setup guide
+├── README.md           # You are here — architecture, views, snapshot cache & deployment guide
 ├── app.py              # Full 5-page Streamlit + Plotly BI & ML Decision Dashboard
-└── requirements.txt    # Dashboard-specific Python dependencies
+├── build_cache.py      # Exports lightweight Parquet/JSON snapshots from FinancialDW.gold
+├── requirements.txt    # Dashboard-specific Python dependencies (includes pyarrow)
+└── cache/              # Pre-aggregated snapshots (~7.9 MB) for Cloud & offline execution
+    ├── snap_cube.parquet
+    ├── snap_mcc.parquet
+    ├── snap_heatmap.parquet
+    ├── snap_errors.parquet
+    ├── snap_audit_top.parquet
+    ├── snap_customers_base.parquet
+    ├── snap_customer_activity.parquet
+    ├── snap_age_channel.parquet
+    ├── snap_cards_dim.parquet
+    ├── snap_card_usage.parquet
+    ├── snap_geo_state.parquet
+    ├── snap_geo_city.parquet
+    └── snap_dim_values.json
 ```
 
 ---
@@ -42,26 +61,48 @@ The dashboard supports **🌙 Dark Mode / ☀️ Light Mode** switching and **Gl
 
 | Source | Default Location / Target | Notes |
 |---|---|---|
-| **Data Warehouse** | `.\SQLEXPRESS` / `FinancialDW` (`gold`) | Override via `$env:BIDM_SQL_SERVER` |
-| **ML Artifacts** | `../03_Data_Mining/outputs/` *(or `./outputs/`)* | Automatically discovers `metrics.json`, `permutation_importance.csv`, `association_rules_fraud.csv`, `threshold_cost_table.csv`, `customer_segments_complete_2000.csv`, `fraud_model_final.joblib` |
+| **Live Data Warehouse** | `.\SQLEXPRESS` / `FinancialDW` (`gold`) | Used automatically on Windows when SQL Server responds; override instance via `$env:BIDM_SQL_SERVER` |
+| **Cloud Snapshot Cache** | `./cache/snap_*.parquet`, `./cache/snap_dim_values.json` | Used automatically on Linux/Streamlit Cloud or whenever SQL Server is offline (`BIDM_DATA_MODE=snapshot` forces it locally) |
+| **ML Artifacts** | `../03_Data_Mining/outputs/` *(or `./outputs/`)* | Discovers `metrics.json`, `permutation_importance.csv`, `association_rules_fraud.csv`, `threshold_cost_table.csv`, `customer_segments_complete_2000.csv`, `fraud_model_final.joblib` |
 | **Custom Brand Logo** | `./logo.png` or `./assets/logo_{dark,light}.png` *(optional)* | Falls back automatically to the built-in FTIP SVG shield logo |
 
 ---
 
 ## How to Run Locally
 
-1. Ensure **`FinancialDW`** is running in SQL Server (see [`../Data_Engineering_Package/03_Database_and_Schema/README_Restore_FinancialDW.md`](../Data_Engineering_Package/03_Database_and_Schema/README_Restore_FinancialDW.md)) and **ODBC Driver 17 for SQL Server** is installed.
-2. Install dependencies:
+1. Install dependencies:
    ```powershell
    cd 04_Dashboards
    pip install -r requirements.txt
    ```
-3. *(Optional)* If your SQL Server instance is not `.\SQLEXPRESS` (for example `localhost` or `.\MSSQLSERVER01`):
-   ```powershell
-   $env:BIDM_SQL_SERVER = "localhost"
-   ```
-4. Launch the dashboard:
+2. **With Live SQL Server (optional):** Ensure **`FinancialDW`** is running in SQL Server (see [`../Data_Engineering_Package/03_Database_and_Schema/README_Restore_FinancialDW.md`](../Data_Engineering_Package/03_Database_and_Schema/README_Restore_FinancialDW.md)) with **ODBC Driver 17 for SQL Server**.
+   - If your SQL Server instance is not `.\SQLEXPRESS` (e.g., `localhost` or `.\MSSQLSERVER01`):
+     ```powershell
+     $env:BIDM_SQL_SERVER = "localhost"
+     ```
+   - To force Snapshot Mode locally without querying SQL Server:
+     ```powershell
+     $env:BIDM_DATA_MODE = "snapshot"
+     ```
+3. Launch the dashboard:
    ```powershell
    streamlit run app.py
    ```
-5. Open the local URL shown in your terminal (usually `http://localhost:8501`).
+4. Open the local URL shown in your terminal (usually `http://localhost:8501`).
+
+---
+
+## Deploying to Streamlit Community Cloud
+
+When deploying this repository on **Streamlit Community Cloud**:
+- **Repository:** `abdalahkhaled/financial-transaction-intelligence`
+- **Branch:** `main`
+- **Main file path:** `04_Dashboards/app.py`
+- Streamlit automatically installs `04_Dashboards/requirements.txt`, detects the Linux container environment without `BIDM_SQL_SERVER`, and serves the dashboard instantaneously in **Cloud Snapshot Mode** from `04_Dashboards/cache/`.
+
+To regenerate the snapshots after any warehouse ETL refresh (locally on Windows with SQL Server running):
+```powershell
+cd 04_Dashboards
+Remove-Item cache\snap_*
+python build_cache.py
+```

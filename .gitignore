@@ -9,7 +9,9 @@
 *.csv
 !02_EDA_and_Feature_Engineering/stats_output/*.csv
 *.json
+!04_Dashboards/cache/*.json
 *.parquet
+!04_Dashboards/cache/*.parquet
 *.xlsx
 
 # Python environment & cache

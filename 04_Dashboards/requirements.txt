@@ -3,6 +3,7 @@ streamlit>=1.50
 pandas
 numpy
 plotly
+pyarrow
 pyodbc
 joblib
 scikit-learn  # needed to unpickle the fraud model; match the version used in training

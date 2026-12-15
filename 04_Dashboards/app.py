@@ -10,7 +10,10 @@ import numpy as np
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
-import pyodbc
+try:
+    import pyodbc
+except ImportError:
+    pyodbc = None
 import streamlit as st
 from plotly.colors import sample_colorscale
 from plotly.subplots import make_subplots
@@ -551,7 +554,7 @@ def render_kpis(cards):
 
 
 # ==========================================
-# 3. SQL Server Data Layer (FinancialDW.gold)
+# 3. SQL Server Data Layer & Cloud Snapshot Fallback
 # ==========================================
 SQL_SERVER = os.environ.get("BIDM_SQL_SERVER", r".\SQLEXPRESS")
 CONN_STR = (
@@ -561,6 +564,7 @@ CONN_STR = (
     "Trusted_Connection=yes;"
     "TrustServerCertificate=yes;"
 )
+CACHE_DIR = BASE_DIR / "cache"
 
 FILTER_COLS = ["year", "month", "use_chip", "card_type", "fraud_status"]
 CUBE_METRICS = [
@@ -574,6 +578,37 @@ CUSTOMER_ATTRS = [
 CUSTOMER_METRICS = ["tx_count", "total_spend", "avg_spend"]
 
 
+@st.cache_resource(show_spinner=False)
+def detect_data_source() -> str:
+    mode = os.environ.get("BIDM_DATA_MODE", "auto").lower()
+    if mode == "snapshot" and (CACHE_DIR / "snap_cube.parquet").is_file():
+        return "snapshot"
+    # On Linux cloud deployments (e.g. Streamlit Community Cloud) without explicit BIDM_SQL_SERVER,
+    # immediately serve pre-aggregated Parquet snapshots without waiting for a Windows SQL timeout.
+    if os.name != "nt" and "BIDM_SQL_SERVER" not in os.environ and (CACHE_DIR / "snap_cube.parquet").is_file():
+        return "snapshot"
+    if pyodbc is not None:
+        try:
+            with closing(pyodbc.connect(CONN_STR, timeout=3)) as conn, closing(conn.cursor()) as cur:
+                cur.execute("SELECT 1")
+            return "live"
+        except Exception:
+            pass
+    if (CACHE_DIR / "snap_cube.parquet").is_file():
+        return "snapshot"
+    return "error"
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def load_snap(name: str) -> pd.DataFrame:
+    return pd.read_parquet(CACHE_DIR / f"{name}.parquet")
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def load_dim_snapshot() -> dict:
+    return json.loads((CACHE_DIR / "snap_dim_values.json").read_text(encoding="utf-8"))
+
+
 @st.cache_data(ttl=3600, show_spinner=False, max_entries=200)
 def run_query(query: str) -> pd.DataFrame:
     with closing(pyodbc.connect(CONN_STR, timeout=30)) as conn, closing(conn.cursor()) as cur:
@@ -584,6 +619,8 @@ def run_query(query: str) -> pd.DataFrame:
 
 
 def agg_columns() -> dict:
+    if DATA_MODE != "live":
+        return {}
     df = run_query("""
         SELECT TABLE_NAME, COLUMN_NAME
         FROM INFORMATION_SCHEMA.COLUMNS
@@ -618,9 +655,28 @@ class Filters:
     def active(self):
         return [c for c in FILTER_COLS if getattr(self, c) is not None]
 
+    @property
+    def quarter(self):
+        if not self.month:
+            return None
+        return tuple(sorted({((m - 1) // 3) + 1 for m in self.month}))
+
     def apply(self, df):
         for col in self.active:
             df = df[df[col].isin(getattr(self, col))]
+        return df
+
+    def apply_snapshot(self, df):
+        if self.year is not None and "year" in df.columns:
+            df = df[df["year"].isin(self.year)]
+        if self.quarter is not None and "quarter" in df.columns:
+            df = df[df["quarter"].isin(self.quarter)]
+        elif self.month is not None and "month" in df.columns:
+            df = df[df["month"].isin(self.month)]
+        for col in ("use_chip", "card_type", "fraud_status"):
+            vals = getattr(self, col)
+            if vals is not None and col in df.columns:
+                df = df[df[col].isin(vals)]
         return df
 
     def agg_where(self):
@@ -639,6 +695,8 @@ class Filters:
 
 
 def load_cube() -> pd.DataFrame:
+    if DATA_MODE == "snapshot":
+        return load_snap("snap_cube")
     if has_columns("Agg_Time_Channel_Card", FILTER_COLS + CUBE_METRICS):
         return run_query("SELECT * FROM gold.Agg_Time_Channel_Card WITH (NOLOCK)")
     return run_query("""
@@ -664,6 +722,19 @@ def load_cube() -> pd.DataFrame:
 
 
 def load_customers(filters: Filters) -> pd.DataFrame:
+    if DATA_MODE == "snapshot":
+        base = load_snap("snap_customers_base")
+        if not filters.active:
+            return base
+        act = filters.apply_snapshot(load_snap("snap_customer_activity"))
+        if act.empty:
+            return base.iloc[0:0].copy()
+        agg = act.groupby("customer_key", as_index=False)[["tx_count", "total_spend", "purchase_sum", "purchase_count"]].sum()
+        agg["avg_spend"] = np.where(agg["purchase_count"] > 0, agg["purchase_sum"] / agg["purchase_count"], 0.0)
+        df = base[CUSTOMER_ATTRS].merge(agg[["customer_key"] + CUSTOMER_METRICS], on="customer_key", how="inner")
+        df[CUSTOMER_METRICS] = df[CUSTOMER_METRICS].apply(pd.to_numeric).fillna(0)
+        return df
+
     if not filters.active and has_columns("Agg_Customer_Profile", CUSTOMER_ATTRS + CUSTOMER_METRICS):
         return run_query("SELECT * FROM gold.Agg_Customer_Profile WITH (NOLOCK)")
 
@@ -797,10 +868,16 @@ def database_error(exc):
     st.stop()
 
 
+DATA_MODE = detect_data_source()
+if DATA_MODE == "error":
+    database_error(
+        f"SQL Server ({SQL_SERVER}) is unreachable and no fallback snapshots were found in {CACHE_DIR}."
+    )
+
 try:
     AGG_COLUMNS = agg_columns()
     cube = load_cube()
-except pyodbc.Error as exc:
+except Exception as exc:
     database_error(exc)
 if cube.empty:
     st.warning("The warehouse returned no transactions.")
@@ -863,6 +940,7 @@ conn_badge_style = (
     f"background:#EEF2FF; border:1px solid #C7D2FE; color:{PALETTE['primary']};"
 )
 
+status_label = "● FinancialDW Live" if DATA_MODE == "live" else "● Cloud Snapshot Mode"
 st.markdown(
     f'<div style="background:{PALETTE["card"]}; border:1px solid {PALETTE["border"]}; border-radius:12px; padding:14px 22px; margin-bottom:16px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; box-shadow:{CARD_SHADOW};">'
     f'<div style="display:flex; align-items:center; gap:14px;">{get_ftip_svg(38, 40, dark_surface=IS_DARK, is_dark_theme=IS_DARK)}<div>'
@@ -871,7 +949,7 @@ st.markdown(
     f'</div></div>'
     f'<div style="display:flex; align-items:center; gap:10px;">'
     f'<span class="header-badge" style="background:{PALETTE["bg"]}; border:1px solid {PALETTE["border"]}; color:{PALETTE["muted"]};">Ledger: {ledger_range(cube)}</span>'
-    f'<span class="header-badge" style="{conn_badge_style}">● FinancialDW Connected</span>'
+    f'<span class="header-badge" style="{conn_badge_style}">{status_label}</span>'
     f'</div></div>',
     unsafe_allow_html=True,
 )
@@ -965,6 +1043,14 @@ def render_page_01(df_sub):
 # PAGE 02: Fraud & Risk Intelligence
 # ==========================================
 def fraud_by_category():
+    if DATA_MODE == "snapshot":
+        df = FILTERS.apply_snapshot(load_snap("snap_mcc"))
+        if df.empty:
+            return pd.DataFrame(columns=["mcc_description", "fraud_rate"])
+        grp = df.groupby("mcc_description", as_index=False)[["tx_count", "fraud_cases", "labeled_count"]].sum()
+        grp = grp[grp["tx_count"] > 500].copy()
+        grp["fraud_rate"] = np.where(grp["labeled_count"] > 0, grp["fraud_cases"] * 100.0 / grp["labeled_count"], np.nan)
+        return grp.dropna(subset=["fraud_rate"]).nlargest(10, "fraud_rate")[["mcc_description", "fraud_rate"]]
     where_cols = FILTERS.active
     if has_columns("Agg_Geo_Merchant", where_cols + ["mcc_description", "tx_count", "fraud_cases", "labeled_count"]):
         return run_query(f"""
@@ -990,6 +1076,13 @@ def fraud_by_category():
 
 
 def fraud_heatmap():
+    if DATA_MODE == "snapshot":
+        df = FILTERS.apply_snapshot(load_snap("snap_heatmap"))
+        if df.empty:
+            return pd.DataFrame(columns=["day_of_week", "transaction_hour", "fraud_rate"])
+        grp = df.groupby(["day_of_week", "transaction_hour"], as_index=False)[["fraud_cases", "labeled_count"]].sum()
+        grp["fraud_rate"] = np.where(grp["labeled_count"] > 0, grp["fraud_cases"] * 100.0 / grp["labeled_count"], np.nan)
+        return grp[["day_of_week", "transaction_hour", "fraud_rate"]]
     if has_columns("Agg_Fraud_Heatmap", FILTERS.active + ["day_of_week", "transaction_hour", "fraud_cases", "labeled_count"]):
         return run_query(f"""
             SELECT day_of_week, transaction_hour,
@@ -1006,6 +1099,45 @@ def fraud_heatmap():
         JOIN gold.Dim_Date d WITH (NOLOCK) ON f.date_key = d.date_key
         WHERE {FILTERS.fact_where()}
         GROUP BY d.day_of_week, f.transaction_hour
+    """)
+
+
+def fraud_errors():
+    if DATA_MODE == "snapshot":
+        df = FILTERS.apply_snapshot(load_snap("snap_errors"))
+        if df.empty:
+            return pd.DataFrame(columns=["errors", "error_count"])
+        return df.groupby("errors", as_index=False)["error_count"].sum().nlargest(8, "error_count")
+    return run_query(f"""
+        SELECT TOP 8 f.errors, COUNT(*) AS error_count
+        FROM gold.Fact_Transactions f WITH (NOLOCK)
+        WHERE f.errors <> 'No Error' AND f.errors IS NOT NULL AND f.errors <> ''
+          AND {FILTERS.fact_where()}
+        GROUP BY f.errors
+        ORDER BY error_count DESC
+    """)
+
+
+def fraud_audit():
+    if DATA_MODE == "snapshot":
+        cols = ["Transaction ID", "Amount", "Channel", "Hour", "Error Flag", "Merchant Category"]
+        if FILTERS.fraud_status and "Fraud" not in FILTERS.fraud_status:
+            return pd.DataFrame(columns=cols)
+        df = FILTERS.apply_snapshot(load_snap("snap_audit_top"))
+        if df.empty:
+            return pd.DataFrame(columns=cols)
+        top = df.nlargest(20, "amount")[
+            ["transaction_id", "amount", "use_chip", "transaction_hour", "errors", "mcc_description"]
+        ].copy()
+        top.columns = cols
+        return top
+    return run_query(f"""
+        SELECT TOP 20 f.transaction_id AS [Transaction ID], f.amount AS [Amount], f.use_chip AS [Channel],
+               f.transaction_hour AS [Hour], f.errors AS [Error Flag], m.mcc_description AS [Merchant Category]
+        FROM gold.Fact_Transactions f WITH (NOLOCK)
+        JOIN gold.Dim_Merchant m WITH (NOLOCK) ON f.merchant_key = m.merchant_key
+        WHERE f.is_fraud = 1 AND {FILTERS.fact_where()}
+        ORDER BY f.amount DESC
     """)
 
 
@@ -1099,14 +1231,7 @@ def render_page_02(df_sub):
             chart("heatmap", fig)
 
     with c4:
-        errors = run_query(f"""
-            SELECT TOP 8 f.errors, COUNT(*) AS error_count
-            FROM gold.Fact_Transactions f WITH (NOLOCK)
-            WHERE f.errors <> 'No Error' AND f.errors IS NOT NULL AND f.errors <> ''
-              AND {FILTERS.fact_where()}
-            GROUP BY f.errors
-            ORDER BY error_count DESC
-        """)
+        errors = fraud_errors()
         if errors.empty:
             empty_card("errors", "Top Decline & Error Reasons", "No errors in this selection.")
         else:
@@ -1123,14 +1248,7 @@ def render_page_02(df_sub):
             chart("errors", fig)
 
     st.markdown("<div class='section-header'>High-Severity Fraudulent Transactions Audit Log</div>", unsafe_allow_html=True)
-    audit = run_query(f"""
-        SELECT TOP 20 f.transaction_id AS [Transaction ID], f.amount AS [Amount], f.use_chip AS [Channel],
-               f.transaction_hour AS [Hour], f.errors AS [Error Flag], m.mcc_description AS [Merchant Category]
-        FROM gold.Fact_Transactions f WITH (NOLOCK)
-        JOIN gold.Dim_Merchant m WITH (NOLOCK) ON f.merchant_key = m.merchant_key
-        WHERE f.is_fraud = 1 AND {FILTERS.fact_where()}
-        ORDER BY f.amount DESC
-    """)
+    audit = fraud_audit()
     if audit.empty:
         st.info("No confirmed fraud transactions in this selection.")
     else:
@@ -1217,47 +1335,74 @@ def render_page_03(df_c):
 
     c3, c4 = st.columns(2)
     with c3:
-        by_age = run_query(f"""
-            SELECT cu.age_group, f.use_chip, COUNT(*) AS tx_count
-            FROM gold.Fact_Transactions f WITH (NOLOCK)
-            JOIN gold.Dim_Customer cu WITH (NOLOCK) ON f.customer_key = cu.customer_key
-            WHERE {FILTERS.fact_where()}
-            GROUP BY cu.age_group, f.use_chip
-            ORDER BY cu.age_group
-        """)
-        fig = px.bar(
-            by_age, x="age_group", y="tx_count", color="use_chip", barmode="group",
-            title="Channel Adoption by Age Cohort", color_discrete_map=CHANNEL_COLORS,
-            labels={"age_group": "Age Cohort", "tx_count": "Transactions", "use_chip": ""},
-        )
-        fig = style_chart(fig)
-        fig.update_yaxes(tickformat="~s")
-        chart("age_channel", fig)
+        if DATA_MODE == "snapshot":
+            age_df = FILTERS.apply_snapshot(load_snap("snap_age_channel"))
+            by_age = (
+                age_df.groupby(["age_group", "use_chip"], as_index=False)["tx_count"]
+                .sum()
+                .sort_values("age_group")
+            )
+        else:
+            by_age = run_query(f"""
+                SELECT cu.age_group, f.use_chip, COUNT(*) AS tx_count
+                FROM gold.Fact_Transactions f WITH (NOLOCK)
+                JOIN gold.Dim_Customer cu WITH (NOLOCK) ON f.customer_key = cu.customer_key
+                WHERE {FILTERS.fact_where()}
+                GROUP BY cu.age_group, f.use_chip
+                ORDER BY cu.age_group
+            """)
+        if by_age.empty:
+            empty_card("age_channel", "Channel Adoption by Age Cohort", "No transactions match this selection.")
+        else:
+            fig = px.bar(
+                by_age, x="age_group", y="tx_count", color="use_chip", barmode="group",
+                title="Channel Adoption by Age Cohort", color_discrete_map=CHANNEL_COLORS,
+                labels={"age_group": "Age Cohort", "tx_count": "Transactions", "use_chip": ""},
+            )
+            fig = style_chart(fig)
+            fig.update_yaxes(tickformat="~s")
+            chart("age_channel", fig)
 
     with c4:
-        conds = [sql_in("card_type", FILTERS.card_type)] if FILTERS.card_type else []
-        if set(FILTERS.active) - {"card_type"}:
-            conds.append(f"card_key IN (SELECT f.card_key FROM gold.Fact_Transactions f WHERE {FILTERS.fact_where()})")
-        cards = run_query(f"""
-            SELECT card_type, has_chip, COUNT(*) AS card_count
-            FROM gold.Dim_Card WITH (NOLOCK)
-            WHERE {" AND ".join(conds) or "1=1"}
-            GROUP BY card_type, has_chip
-        """)
-        yes = {"1", "true", "yes", "y"}
-        cards["chip_status"] = np.where(
-            cards["has_chip"].astype(str).str.lower().isin(yes),
-            "EMV Chip Enabled", "Magnetic Stripe Only",
-        )
-        cards = cards.groupby(["card_type", "chip_status"], as_index=False)["card_count"].sum()
-        fig = px.bar(
-            cards, x="card_type", y="card_count", color="chip_status", barmode="group",
-            title=f"EMV Chip Coverage ({cards['card_count'].sum():,.0f} cards)",
-            labels={"card_type": "Card Type", "card_count": "Cards", "chip_status": ""},
-            color_discrete_map={"EMV Chip Enabled": PALETTE["primary"],
-                                "Magnetic Stripe Only": PALETTE["tint_soft"]},
-        )
-        chart("chip", style_chart(fig))
+        if DATA_MODE == "snapshot":
+            cards_dim = load_snap("snap_cards_dim")
+            if FILTERS.card_type:
+                cards_dim = cards_dim[cards_dim["card_type"].isin(FILTERS.card_type)]
+            if set(FILTERS.active) - {"card_type"}:
+                usage = FILTERS.apply_snapshot(load_snap("snap_card_usage"))
+                cards_dim = cards_dim[cards_dim["card_key"].isin(usage["card_key"].unique())]
+            cards = (
+                cards_dim.groupby(["card_type", "has_chip"], as_index=False)
+                .size()
+                .rename(columns={"size": "card_count"})
+            )
+        else:
+            conds = [sql_in("card_type", FILTERS.card_type)] if FILTERS.card_type else []
+            if set(FILTERS.active) - {"card_type"}:
+                conds.append(f"card_key IN (SELECT f.card_key FROM gold.Fact_Transactions f WHERE {FILTERS.fact_where()})")
+            cards = run_query(f"""
+                SELECT card_type, has_chip, COUNT(*) AS card_count
+                FROM gold.Dim_Card WITH (NOLOCK)
+                WHERE {" AND ".join(conds) or "1=1"}
+                GROUP BY card_type, has_chip
+            """)
+        if cards.empty:
+            empty_card("chip", "EMV Chip Coverage", "No cards match this selection.")
+        else:
+            yes = {"1", "true", "yes", "y"}
+            cards["chip_status"] = np.where(
+                cards["has_chip"].astype(str).str.lower().isin(yes),
+                "EMV Chip Enabled", "Magnetic Stripe Only",
+            )
+            cards = cards.groupby(["card_type", "chip_status"], as_index=False)["card_count"].sum()
+            fig = px.bar(
+                cards, x="card_type", y="card_count", color="chip_status", barmode="group",
+                title=f"EMV Chip Coverage ({cards['card_count'].sum():,.0f} cards)",
+                labels={"card_type": "Card Type", "card_count": "Cards", "chip_status": ""},
+                color_discrete_map={"EMV Chip Enabled": PALETTE["primary"],
+                                    "Magnetic Stripe Only": PALETTE["tint_soft"]},
+            )
+            chart("chip", style_chart(fig))
 
 
 # ==========================================
@@ -1325,9 +1470,42 @@ def geo_queries():
     )
 
 
-def render_page_04(df_c):
+def load_geo_data():
+    if DATA_MODE == "snapshot":
+        geo_raw = FILTERS.apply_snapshot(load_snap("snap_geo_state"))
+        if geo_raw.empty:
+            df_geo = pd.DataFrame(columns=["merchant_state", "is_online", "tx_count", "total_amt", "fraud_rate"])
+        else:
+            df_geo = geo_raw.groupby(["merchant_state", "is_online"], as_index=False)[
+                ["tx_count", "total_amt", "fraud_cases", "labeled_count"]
+            ].sum()
+            df_geo["fraud_rate"] = np.where(
+                df_geo["labeled_count"] > 0, df_geo["fraud_cases"] * 100.0 / df_geo["labeled_count"], np.nan
+            )
+            df_geo = df_geo[["merchant_state", "is_online", "tx_count", "total_amt", "fraud_rate"]]
+
+        mcc_raw = FILTERS.apply_snapshot(load_snap("snap_mcc"))
+        tree = (
+            mcc_raw.groupby("mcc_description", as_index=False)["sales_amt"]
+            .sum()
+            .rename(columns={"sales_amt": "total_amt"})
+            .nlargest(20, "total_amt")
+        )
+
+        city_raw = FILTERS.apply_snapshot(load_snap("snap_geo_city"))
+        city = (
+            city_raw.groupby(["merchant_city", "merchant_state"], as_index=False)["total_amt"]
+            .sum()
+            .nlargest(15, "total_amt")
+        )
+        return df_geo, tree, city
+
     geo_q, tree_q, city_q = geo_queries()
-    df_geo = run_query(geo_q)
+    return run_query(geo_q), run_query(tree_q), run_query(city_q)
+
+
+def render_page_04(df_c):
+    df_geo, tree, city = load_geo_data()
     online = df_geo[df_geo["is_online"] == 1]
     physical = df_geo[(df_geo["is_online"] == 0) & (df_geo["merchant_state"].str.len() == 2)]
     share = ratio(online["total_amt"].sum() * 100.0, df_geo["total_amt"].sum())
@@ -1373,7 +1551,6 @@ def render_page_04(df_c):
 
     g3, g4 = st.columns([1.2, 1])
     with g3:
-        tree = run_query(tree_q)
         tree = tree[tree["total_amt"].astype(float) > 0]
         if tree.empty:
             empty_card("treemap", "Top Merchant Categories by Sales", "No sales in this selection.")
@@ -1395,7 +1572,6 @@ def render_page_04(df_c):
             chart("treemap", fig)
 
     with g4:
-        city = run_query(city_q)
         if city.empty:
             empty_card("cities", "Top US Cities by Physical Sales", "No in-store transactions in this selection.")
         else:
@@ -1450,6 +1626,8 @@ def heuristic_score(amount, hour, channel_, state, mcc, card_type_):
 
 
 def dimension_values(table, column):
+    if DATA_MODE == "snapshot":
+        return [str(v) for v in load_dim_snapshot().get(column, [])]
     df = run_query(f"SELECT DISTINCT {column} FROM gold.{table} WITH (NOLOCK) WHERE {column} IS NOT NULL ORDER BY {column}")
     return df[column].astype(str).tolist()
 
@@ -1658,6 +1836,7 @@ def render_page_05(arts, problems):
 # ==========================================
 artifacts, artifact_problems = load_artifacts()
 page_id = page[:2]
+_DB_ERRORS = (pyodbc.Error,) if pyodbc is not None else ()
 try:
     if page_id == "05":
         render_page_05(artifacts, artifact_problems)
@@ -1670,5 +1849,5 @@ try:
     else:
         customers = add_segments(load_customers(FILTERS), artifacts.get("segments"))
         (render_page_03 if page_id == "03" else render_page_04)(customers)
-except pyodbc.Error as exc:
+except _DB_ERRORS as exc:
     database_error(exc)
