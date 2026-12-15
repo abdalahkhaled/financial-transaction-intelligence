@@ -1,5 +1,6 @@
 import base64
 import json
+import os
 from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
@@ -550,11 +551,12 @@ def render_kpis(cards):
 
 
 # ==========================================
-# 3. SQL Server Data Layer (.\MSSQLSERVER01 / FinancialDW)
+# 3. SQL Server Data Layer (FinancialDW.gold)
 # ==========================================
+SQL_SERVER = os.environ.get("BIDM_SQL_SERVER", r".\SQLEXPRESS")
 CONN_STR = (
     "DRIVER={ODBC Driver 17 for SQL Server};"
-    "SERVER=.\\MSSQLSERVER01;"
+    f"SERVER={SQL_SERVER};"
     "DATABASE=FinancialDW;"
     "Trusted_Connection=yes;"
     "TrustServerCertificate=yes;"
@@ -694,9 +696,10 @@ def add_segments(df: pd.DataFrame, segments: pd.DataFrame | None) -> pd.DataFram
 
 
 # ==========================================
-# 4. ML Artifacts (Local Folder & Fallbacks)
+# 4. ML Artifacts (Local Folder & 03_Data_Mining Fallbacks)
 # ==========================================
 OUTPUT_DIR = BASE_DIR / "outputs"
+DM_OUTPUT_DIR = BASE_DIR.parent / "03_Data_Mining" / "outputs"
 ARTIFACTS = {
     "metrics": ("metrics.json", None),
     "importance": ("permutation_importance.csv", {"feature", "importance_mean"}),
@@ -709,13 +712,16 @@ ARTIFACTS = {
 
 
 def find_file(filename):
-    search_dirs = [OUTPUT_DIR, BASE_DIR, Path(r"D:\extract\outputs")]
+    search_dirs = [OUTPUT_DIR, BASE_DIR, DM_OUTPUT_DIR]
     for folder in search_dirs:
         candidate = folder / filename
         if candidate.is_file():
             return candidate
-    if OUTPUT_DIR.is_dir():
-        return next(iter(sorted(OUTPUT_DIR.rglob(filename))), None)
+    for folder in (OUTPUT_DIR, DM_OUTPUT_DIR):
+        if folder.is_dir():
+            match = next(iter(sorted(folder.rglob(filename))), None)
+            if match is not None:
+                return match
     return None
 
 
@@ -748,15 +754,16 @@ def load_artifacts():
 def load_fraud_model():
     path = find_file("fraud_model_final.joblib")
     if path is None:
-        return None, "`fraud_model_final.joblib` not found"
+        return None, None, "`fraud_model_final.joblib` not found"
     try:
         bundle = joblib.load(path)
     except Exception as exc:
-        return None, f"model failed to load ({type(exc).__name__}: {exc})"
+        return None, None, f"model failed to load ({type(exc).__name__}: {exc})"
     model = bundle.get("model") if isinstance(bundle, dict) else bundle
+    isotonic = bundle.get("isotonic") if isinstance(bundle, dict) else None
     if not hasattr(model, "predict_proba"):
-        return None, "model file has no object with predict_proba"
-    return model, None
+        return None, None, "model file has no object with predict_proba"
+    return model, isotonic, None
 
 
 # ==========================================
@@ -783,8 +790,8 @@ STATUSES = ["All", "Legit", "Fraud", "Unlabeled"]
 
 def database_error(exc):
     st.error(
-        "**Could not query FinancialDW.** Check that SQL Server (`.\\MSSQLSERVER01`) is running, "
-        "ODBC Driver 17 is installed, and your Windows account can read the `gold` schema."
+        f"**Could not query FinancialDW.** Check that SQL Server (`{SQL_SERVER}`) is running "
+        "(or set `BIDM_SQL_SERVER`), ODBC Driver 17 is installed, and your Windows account can read `gold`."
     )
     st.code(str(exc))
     st.stop()
@@ -1449,7 +1456,7 @@ def dimension_values(table, column):
 
 def render_scorer():
     st.markdown("<div class='section-header'>Real-Time Transaction Risk Scoring Engine</div>", unsafe_allow_html=True)
-    model, reason = load_fraud_model()
+    model, isotonic, reason = load_fraud_model()
     if model is None:
         st.warning(
             f"Trained model unavailable: {reason}. Scores below come from a hand-written rule of thumb, "
@@ -1483,6 +1490,7 @@ def render_scorer():
             return
 
     prob = None
+    cal_prob = None
     if model is not None:
         sample = pd.DataFrame([{
             "amount": amount,
@@ -1505,15 +1513,19 @@ def render_scorer():
             if missing:
                 raise ValueError(f"model expects features the form does not supply: {', '.join(sorted(missing))}")
             prob = float(model.predict_proba(sample)[0][1])
+            if isotonic is not None:
+                cal_prob = float(isotonic.predict([prob])[0])
         except Exception as exc:
             st.error(f"The model could not score this transaction ({type(exc).__name__}: {exc}).")
 
-    source = "Model score"
+    source = "Model risk score"
     if prob is None:
         prob = heuristic_score(amount, hour, channel_, state, mcc, card_type_)
         source = "Rule-of-thumb estimate (not the model)"
 
     message = f"{source}: {prob * 100:.2f}%"
+    if cal_prob is not None:
+        message += f" | Calibrated fraud probability (Isotonic): {cal_prob * 100:.2f}%"
     if prob >= 0.50:
         bg = "rgba(239, 68, 68, 0.16)" if IS_DARK else "#FEF2F2"
         border = "rgba(239, 68, 68, 0.45)" if IS_DARK else "#FECACA"
@@ -1556,7 +1568,7 @@ def render_page_05(arts, problems):
     problems = [p for p in problems if "customer_segments" not in p]
     if problems:
         st.warning(
-            "Some model artifacts are unavailable (expected in `outputs/` next to `app.py`): "
+            "Some model artifacts are unavailable (expected in `04_Dashboards/outputs/` or `03_Data_Mining/outputs/`): "
             + "; ".join(problems) + "."
         )
 

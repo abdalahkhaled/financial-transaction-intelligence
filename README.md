@@ -42,8 +42,10 @@ financial-transaction-intelligence/
 │   ├── requirements.txt                    # Pinned dependencies
 │   └── run_all.ps1                         # One-script rerun from restored warehouse
 │
-├── 04_Dashboards/                          # 🔜 IN PROGRESS (Stage 6)
-│   └── README.md                           # Power BI (.pbix) & Streamlit + Plotly
+├── 04_Dashboards/                          # ✅ COMPLETED (Stage 6)
+│   ├── README.md                           # Dashboard architecture, 5 views & launch guide
+│   ├── app.py                              # Interactive 5-page Streamlit + Plotly BI & ML Dashboard
+│   └── requirements.txt                    # Dashboard dependencies
 │
 ├── .gitignore                              # Excludes *.bak, raw CSV/JSON, & cache files
 └── requirements.txt                        # Pinned Python dependencies
