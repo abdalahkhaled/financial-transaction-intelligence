@@ -1,4 +1,4 @@
 use_chip,caught_fraud,correct_legit,false_alert,missed_fraud
-Chip Transaction,831,550639,28,407
-Online Transaction,0,93617,185,0
-Swipe Transaction,77,131506,4,45
+Chip Transaction,817,550633,34,421
+Online Transaction,0,93619,183,0
+Swipe Transaction,73,131510,0,49

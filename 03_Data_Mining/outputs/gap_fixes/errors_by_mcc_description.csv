@@ -2,7 +2,7 @@ mcc_description,caught_fraud,correct_legit,false_alert,missed_fraud
 "Accounting, Auditing, and Bookkeeping Services",0,202,0,0
 Airlines,0,145,0,0
 "Amusement Parks, Carnivals, Circuses",0,638,0,0
-Antique Shops,20,364,0,0
+Antique Shops,19,364,0,1
 "Artist Supply Stores, Craft Shops",14,4011,0,0
 "Athletic Fields, Commercial Sports",0,1030,0,0
 Automotive Body Repair Shops,0,66,0,0
@@ -19,48 +19,48 @@ Bus Lines,0,121,0,0
 Car Washes,0,2265,0,0
 Chiropractors,0,675,0,0
 Cleaning and Maintenance Services,0,2832,0,0
-Coated and Laminated Products,1,22,0,0
+Coated and Laminated Products,0,22,0,1
 Computer Network Services,0,908,0,0
-"Computers, Computer Peripheral Equipment",39,110,31,1
+"Computers, Computer Peripheral Equipment",40,107,34,0
 Cosmetic Stores,0,360,0,0
 Cruise Lines,0,0,10,0
 Dentists and Orthodontists,0,1897,0,0
-Department Stores,113,27433,6,177
+Department Stores,76,27435,4,214
 "Detective Agencies, Security Services",0,699,0,0
-Digital Goods - Games,0,129,12,0
+Digital Goods - Games,0,135,6,0
 "Digital Goods - Media, Books, Apps",0,3582,0,0
 Discount Stores,101,14360,0,0
 "Doctors, Physicians",0,1392,0,0
-Drinking Places (Alcoholic Beverages),22,14332,2,2
-Drug Stores and Pharmacies,55,44949,1,0
-Eating Places and Restaurants,23,57991,2,9
-Electronics Stores,0,277,100,0
+Drinking Places (Alcoholic Beverages),23,14332,2,1
+Drug Stores and Pharmacies,54,44949,1,1
+Eating Places and Restaurants,21,57991,2,11
+Electronics Stores,0,275,102,0
 "Electroplating, Plating, Polishing Services",0,476,0,0
 Fabricated Structural Metal Products,5,25,0,0
-Family Clothing Stores,34,4185,2,33
-Fast Food Restaurants,18,29226,3,2
+Family Clothing Stores,39,4185,2,28
+Fast Food Restaurants,20,29226,3,0
 Floor Covering Stores,2,18,0,0
 "Florists Supplies, Nursery Stock and Flowers",1,513,0,3
-"Furniture, Home Furnishings, and Equipment Stores",36,200,23,0
-Gardening Supplies,27,836,0,2
+"Furniture, Home Furnishings, and Equipment Stores",36,199,24,0
+Gardening Supplies,24,836,0,5
 "Gift, Card, Novelty Stores",11,132,0,0
-"Grocery Stores, Supermarkets",106,93026,8,24
+"Grocery Stores, Supermarkets",129,93020,14,1
 Hardware Stores,0,2075,0,0
 Heat Treating Metal Services,0,450,0,0
 "Heating, Plumbing, Air Conditioning Contractors",0,180,0,0
 Hospitals,0,227,0,0
 Household Appliance Stores,0,14,0,0
-Industrial Equipment and Supplies,27,921,8,1
+Industrial Equipment and Supplies,24,924,5,4
 "Insurance Sales, Underwriting",0,2956,0,0
 Ironwork,0,510,0,0
-Laundry Services,3,1802,0,1
+Laundry Services,4,1802,0,0
 Lawn and Garden Supply Stores,0,412,0,0
 Leather Goods,0,158,0,0
 Legal Services and Attorneys,0,425,0,0
 "Lighting, Fixtures, Electrical Supplies",0,837,0,0
 Local and Suburban Commuter Transportation,0,4519,0,0
-"Lodging - Hotels, Motels, Resorts",22,937,0,1
-Lumber and Building Materials,46,9806,0,1
+"Lodging - Hotels, Motels, Resorts",19,937,0,4
+Lumber and Building Materials,47,9806,0,0
 Medical Services,0,937,0,0
 Miscellaneous Fabricated Metal Products,3,9,0,0
 Miscellaneous Food Stores,0,84961,0,45
@@ -74,7 +74,7 @@ Motion Picture Theaters,0,8745,0,0
 Motor Freight Carriers and Trucking,22,5664,0,0
 Music Stores - Musical Instruments,7,11,0,0
 Non-Ferrous Metal Foundries,21,605,5,0
-Non-Precious Metal Services,24,642,2,0
+Non-Precious Metal Services,24,644,0,0
 "Optometrists, Optical Goods and Eyeglasses",0,1081,0,0
 "Package Stores, Beer, Wine, Liquor",12,7453,1,2
 Passenger Railways,19,940,0,0
@@ -85,10 +85,10 @@ Precious Stones and Metals,43,272,0,0
 Railroad Freight,0,816,0,0
 Railroad Passenger Transport,0,863,0,0
 "Recreational Sports, Clubs",0,903,0,0
-Semiconductors and Related Devices,24,887,0,1
+Semiconductors and Related Devices,20,886,1,5
 Service Stations,0,82352,0,78
 Ship Chandlers,0,783,0,0
-Shoe Stores,0,791,0,9
+Shoe Stores,1,791,0,8
 Sporting Goods Stores,0,52,0,0
 "Sports Apparel, Riding Apparel Stores",0,929,0,0
 Steel Drums and Barrels,2,19,0,0
@@ -106,4 +106,4 @@ Upholstery and Drapery Stores,0,162,0,0
 "Utilities - Electric, Gas, Water, Sanitary",0,14147,0,0
 Welding Repair,0,437,0,0
 Wholesale Clubs,0,34885,0,0
-Women's Ready-To-Wear Stores,1,590,0,6
+Women's Ready-To-Wear Stores,3,590,0,4

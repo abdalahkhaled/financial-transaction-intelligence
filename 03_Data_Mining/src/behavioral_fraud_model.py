@@ -35,9 +35,10 @@ BEHAV = ["prior_txn_count", "prior_amount_mean", "prior_amount_std",
 
 
 def add_behavioral(df):
+    df = df.copy()
+    df["full_date"] = pd.to_datetime(df["full_date"])
     df = df.sort_values(["client_id", "full_date", "transaction_hour",
                          "transaction_id"]).reset_index(drop=True)
-    df["full_date"] = pd.to_datetime(df["full_date"])
     g = df.groupby("client_id", sort=False)
     amt = df["amount"].clip(lower=0)
     df["prior_txn_count"] = g.cumcount()

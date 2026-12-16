@@ -1,14 +1,18 @@
-pandas==3.1.2
-numpy==2.5.5
-scikit-learn==1.10.0
-plotly==7.2.0
-streamlit==1.68.0
-pyarrow==26.0.1
-openpyxl==3.1.5
-pyodbc==5.5.0
-SQLAlchemy==2.1.10
-nbconvert==7.18.0
-joblib==1.6.0
-matplotlib==3.11.2
-ipykernel==7.4.0
-scipy==1.18.1
+# Stage 5 Data Mining dependencies (minimum compatible versions).
+# Note: The frozen fraud_model_final.joblib was originally serialized under scikit-learn 1.10.0;
+# scikit-learn >= 1.8 unpickles and scores cleanly with a benign version notice.
+pandas>=2.2
+numpy>=2.0
+scikit-learn>=1.8
+scipy>=1.14
+joblib>=1.4
+pyarrow>=18.0
+pyodbc>=5.1
+SQLAlchemy>=2.0
+matplotlib>=3.9
+plotly>=6.0
+streamlit>=1.50
+openpyxl>=3.1
+nbconvert>=7.16
+ipykernel>=6.29
+pytest>=8.0

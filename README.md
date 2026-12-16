@@ -34,12 +34,14 @@ financial-transaction-intelligence/
 │   └── stats_output/                       # 12 CSV statistical & feature-mart tables
 │
 ├── 03_Data_Mining/                         # ✅ COMPLETED (Stage 5)
-│   ├── src/                                # K-Means, fraud classification, enhancements, demo
-│   ├── outputs/                            # Segments, metrics, final model, insights, enhancements
-│   ├── reports/                            # Fraud + segmentation reports (PDF/MD), appendix, charts
-│   ├── tests/                              # Feature-logic tests
+│   ├── README.md                           # Stage 5 architecture, results & execution guide
+│   ├── sql/                                # SQL extracts (customer mart & labeled fraud)
+│   ├── src/                                # K-Means, final no-snapshot HistGB, ablations, insights & demo
+│   ├── outputs/                            # Segments, metrics, final model, insights & enhancements
+│   ├── reports/                            # Fraud + segmentation reports (PDF/MD), appendix & charts
+│   ├── tests/                              # Offline feature & artifact integrity tests
 │   ├── BIDM_Model_Card.md                  # Final model card
-│   ├── requirements.txt                    # Pinned dependencies
+│   ├── requirements.txt                    # Stage 5 dependencies
 │   └── run_all.ps1                         # One-script rerun from restored warehouse
 │
 ├── 04_Dashboards/                          # ✅ COMPLETED (Stage 6)

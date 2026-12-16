@@ -152,31 +152,44 @@ def main():
     tpred = (tscore >= 0.5).astype(int)
     rules = export_text(tree, feature_names=tree_feats, max_depth=3)
     (OUT / "decision_tree_rules.txt").write_text(rules)
+    metrics_path = ROOT / "outputs/final_fixes/metrics.json"
+    final_pr_auc = 0.684
+    if metrics_path.is_file():
+        metrics_data = json.loads(metrics_path.read_text(encoding="utf-8"))
+        for r in metrics_data.get("results", []):
+            if r.get("variant") == metrics_data.get("final_variant"):
+                final_pr_auc = round(float(r["pr_auc_2019"]), 4)
+                break
     summary = {"tree_precision_at_0.5": precision_score(test.is_fraud, tpred, zero_division=0),
                "tree_recall_at_0.5": recall_score(test.is_fraud, tpred, zero_division=0),
                "tree_pr_auc": average_precision_score(test.is_fraud, tscore),
-               "final_model_pr_auc_2019": 0.684,
+               "final_model_pr_auc_2019": final_pr_auc,
                "note": "Tree is an interpretable rule summary, not the delivered model."}
     (OUT / "decision_tree_summary.json").write_text(json.dumps(summary, indent=2))
     print(rules); print(summary)
-    final_additions()
+    final_additions(df=df, test=test, bundle=bundle)
     print(f"Done. Outputs in {OUT}")
 
 
 
 # --- appended final additions: false-alert burden outside Italy + association rules ---
-def final_additions():
-    df = add_features(pd.read_parquet(ROOT / "data/fraud_labeled.parquet"))
-    bundle = joblib.load(ROOT / "outputs/fraud_model_final.joblib")
-    model, feats, thr = bundle["model"], bundle["features"], bundle.get("threshold", 0.987478)
-    test = df[df.year >= 2019].copy()
-    test["score"] = model.predict_proba(test[feats])[:, 1]
+def final_additions(df=None, test=None, bundle=None):
+    if df is None:
+        df = add_features(pd.read_parquet(ROOT / "data/fraud_labeled.parquet"))
+    if bundle is None:
+        bundle = joblib.load(ROOT / "outputs/fraud_model_final.joblib")
+    model, feats = bundle["model"], bundle["features"]
+    thr = float(bundle.get("threshold_2018", bundle.get("threshold", 0.987478)))
+    if test is None:
+        test = df[df.year >= 2019].copy()
+        test["score"] = model.predict_proba(test[feats])[:, 1]
     outside = test[test.merchant_state != "Italy"]
     for name, t in [("frozen_2018_threshold", thr), ("operating_0.95", 0.95)]:
         alerts = int((outside.score >= t).sum())
         print(name, "outside-Italy alerts", alerts, "per 10k", alerts / len(outside) * 10000)
     pd.DataFrame([{"threshold_name": n, "threshold": t,
-                   "outside_italy_n": len(outside), "outside_italy_fraud": 0,
+                   "outside_italy_n": len(outside),
+                   "outside_italy_fraud": int(outside.is_fraud.sum()),
                    "false_alerts": int((outside.score >= t).sum()),
                    "false_alerts_per_10k": (outside.score >= t).mean() * 10000}
                   for n, t in [("frozen_2018", thr), ("operating", 0.95)]]).to_csv(

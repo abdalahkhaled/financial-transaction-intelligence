@@ -25,6 +25,7 @@ from sklearn.preprocessing import OrdinalEncoder, StandardScaler
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "outputs/gap_fixes"
+CHARTS = ROOT / "reports/charts"
 NUMERIC = ["amount", "transaction_hour", "is_weekend", "is_refund",
            "current_age", "yearly_income", "total_debt", "credit_score",
            "num_credit_cards", "has_chip", "credit_limit",
@@ -96,7 +97,7 @@ def fraud_part():
         "no_state_mcc_snapshot": ("hist_gb", ["merchant_state", "mcc_description"] + SNAPSHOT),
         "random_forest_full": ("random_forest", []),
     }
-    rows, full_scores, full_threshold = [], None, None
+    rows, final_scores, final_threshold = [], None, None
     for name, (kind, drop) in variants.items():
         numeric = [c for c in NUMERIC if c not in drop]
         categorical = [c for c in CATEGORICAL if c not in drop]
@@ -112,9 +113,9 @@ def fraud_part():
         row.update(metrics(test["is_fraud"], t_scores, thr))
         rows.append(row)
         print(name, {k: round(v, 4) if isinstance(v, float) else v for k, v in row.items()}, flush=True)
-        if name == "full_hist_gb":
-            full_scores, full_threshold = t_scores, thr
-            # Threshold / cost table on 2019 (illustrative review cost 1, missed fraud 50/200)
+        if name == "no_customer_snapshot":
+            final_scores, final_threshold = t_scores, thr
+            # Threshold / cost table on 2019 (final no-snapshot model; review cost 1, missed fraud 50/200)
             trows = []
             for t in [0.10, 0.30, 0.50, 0.70, 0.90, 0.95, 0.98, float(thr), 0.995]:
                 m = metrics(test["is_fraud"], t_scores, t)
@@ -131,10 +132,10 @@ def fraud_part():
             ).to_csv(OUT / "calibration_bins_2019.csv")
     pd.DataFrame(rows).to_csv(OUT / "fraud_ablation_results.csv", index=False)
 
-    # Error analysis for the full model on 2019
+    # Error analysis for the delivered no-snapshot model on 2019
     test = test.copy()
-    test["score"] = full_scores
-    test["pred"] = (test["score"] >= full_threshold).astype(int)
+    test["score"] = final_scores
+    test["pred"] = (test["score"] >= final_threshold).astype(int)
     test["outcome"] = np.select(
         [(test.is_fraud == 1) & (test.pred == 1), (test.is_fraud == 1) & (test.pred == 0),
          (test.is_fraud == 0) & (test.pred == 1)],
@@ -174,10 +175,11 @@ def kmeans_part():
         labels = KMeans(n_clusters=k, n_init=20, random_state=42).fit_predict(Xs)
         rows.append({"k": k, "silhouette": silhouette_score(Xs, labels)})
     sel = pd.DataFrame(rows)
+    CHARTS.mkdir(parents=True, exist_ok=True)
     fig, ax = plt.subplots(figsize=(7, 4))
     ax.plot(sel.k, sel.silhouette, marker="o")
     ax.set_xlabel("k"); ax.set_ylabel("Silhouette"); ax.set_title("K-Means silhouette by k")
-    fig.tight_layout(); fig.savefig(OUT / "kmeans_silhouette.png", dpi=150); plt.close(fig)
+    fig.tight_layout(); fig.savefig(CHARTS / "kmeans_silhouette.png", dpi=160); plt.close(fig)
 
     base = KMeans(n_clusters=4, n_init=20, random_state=42).fit_predict(Xs)
     df["cluster"] = base

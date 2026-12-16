@@ -1,9 +1,10 @@
 """K-Means customer segmentation from data/customer_mart.parquet.
 
 Outputs:
-    outputs/customer_segments.csv   client_id + cluster (handoff to BI)
-    outputs/segment_profile.csv     per-cluster averages for naming/report
-    outputs/k_selection.csv         inertia + silhouette for k = 2..8
+    outputs/customer_segments.csv               1,219 active customers (client_id + cluster)
+    outputs/customer_segments_complete_2000.csv all 2,000 cardholders (active clusters + inactive)
+    outputs/segment_profile.csv                 per-cluster averages for naming/report
+    outputs/k_selection.csv                     inertia + silhouette for k = 2..8
 """
 from pathlib import Path
 
@@ -12,7 +13,7 @@ import pandas as pd
 from sklearn.cluster import KMeans
 from sklearn.metrics import silhouette_score
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import FunctionTransformer, StandardScaler
+from sklearn.preprocessing import StandardScaler
 
 ROOT = Path(__file__).resolve().parents[1]
 FEATURES = [
@@ -22,6 +23,38 @@ FEATURES = [
 ]
 LOG_FEATURES = {"txn_count", "total_spend", "avg_amount",
                 "distinct_mcc_count", "distinct_merchant_count", "recency_days"}
+
+
+def infer_segment_names(profile: pd.DataFrame) -> dict[int, str]:
+    """Assign semantic business labels deterministically by cluster centroid signature."""
+    remaining = set(profile.index.astype(int))
+    names: dict[int, str] = {}
+    dormant = int(profile.loc[sorted(remaining), "recency_days"].idxmax())
+    names[dormant] = "Dormant formerly active"
+    remaining.remove(dormant)
+    digital = int(profile.loc[sorted(remaining), "online_share"].idxmax())
+    names[digital] = "Digital-first power users"
+    remaining.remove(digital)
+    core = int(profile.loc[sorted(remaining), "total_spend"].idxmax())
+    names[core] = "Core active high-spend"
+    remaining.remove(core)
+    for cid in sorted(remaining):
+        names[int(cid)] = "Moderate chip-leaning"
+    return names
+
+
+def load_all_client_ids(existing_complete_path: Path, active_ids: pd.Series) -> list[int] | None:
+    try:
+        from extract_data import engine
+        dim = pd.read_sql("SELECT client_id FROM gold.Dim_Customer WITH (NOLOCK)", engine())
+        return dim["client_id"].astype(int).tolist()
+    except Exception:
+        if existing_complete_path.is_file():
+            prev = pd.read_csv(existing_complete_path)
+            ids = prev["client_id"].astype(str).str.lstrip("\ufeff").astype(int).tolist()
+            if len(ids) >= len(active_ids):
+                return ids
+    return None
 
 
 def prepare(df: pd.DataFrame) -> pd.DataFrame:
@@ -54,10 +87,29 @@ def main() -> None:
     out = ROOT / "outputs"
     out.mkdir(exist_ok=True)
     selection.to_csv(out / "k_selection.csv", index=False)
-    df[["client_id", "cluster"]].to_csv(out / "customer_segments.csv", index=False)
+    df[["client_id", "cluster"]].to_csv(out / "customer_segments.csv", index=False, encoding="utf-8")
     profile = df.groupby("cluster")[FEATURES + ["labeled_fraud_rate"]].mean()
     profile["customers"] = df.groupby("cluster").size()
-    profile.to_csv(out / "segment_profile.csv")
+    profile.to_csv(out / "segment_profile.csv", encoding="utf-8")
+
+    complete_path = out / "customer_segments_complete_2000.csv"
+    all_ids = load_all_client_ids(complete_path, df["client_id"])
+    if all_ids is not None:
+        seg_names = infer_segment_names(profile)
+        active = df[["client_id", "cluster"]].copy()
+        active["client_id"] = active["client_id"].astype(int)
+        active["segment_name"] = active["cluster"].map(seg_names)
+        active["cluster"] = active["cluster"].astype(str)
+        active_set = set(active["client_id"])
+        inactive_ids = [cid for cid in all_ids if cid not in active_set]
+        inactive = pd.DataFrame({
+            "client_id": inactive_ids,
+            "cluster": "inactive",
+            "segment_name": "Inactive - no transactions",
+        })
+        pd.concat([active, inactive], ignore_index=True).to_csv(
+            complete_path, index=False, encoding="utf-8"
+        )
     print(f"Chosen k={best_k}. Segments saved to {out}")
 
 
