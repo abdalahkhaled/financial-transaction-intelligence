@@ -9,7 +9,7 @@
 | **Department & Level** | Department of Management Information Systems (MIS) — Fourth Year |
 | **Course Title** | Business Intelligence & Data Mining (BIDM) Capstone Monograph |
 | **Academic Supervision** | **Prof. Ghada El-Khayat** — Professor of Business Intelligence & Data Mining, MIS Department |
-| **Practical Section Guidance** | **Ms. Rodina Elfeky** — BIDM Technical Sections & Lab Review (Academic Year 2025 / 2026) |
+| **Practical Section Guidance** | **Ms. Rodina Elfeky** — Teaching Assistant (Academic Year `2026 / 2027`) |
 | **Portfolio Scale** | `13,305,915` Transactions (`2010-01-01` to `2019-10-31`) · `\$571.84M` Net Volume · `2,000` Cardholders · `6,146` Cards · `109` MCCs |
 | **ML & BI Benchmark** | `0.684` PR-AUC · `0.9989` ROC-AUC · `87.6%` Recall@2K · `0.00064` Brier Score (Leak-Free 2019 Test) |
 
