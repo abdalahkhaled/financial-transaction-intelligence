@@ -21,8 +21,8 @@ from sqlalchemy import create_engine, text
 # ---------------------------------------------------------------------------
 # 1. Configuration & Database Connection
 # ---------------------------------------------------------------------------
-DATA_DIR = r"C:\Users\abdul\Desktop\Financial_Transaction_data"
-SERVER = r".\SQLEXPRESS"
+DATA_DIR = os.environ.get("BIDM_DATA_DIR", r"C:\Users\abdul\Desktop\Financial_Transaction_data")
+SERVER = os.environ.get("BIDM_SQL_SERVER", r".\SQLEXPRESS")
 DATABASE = "FinancialDW"
 
 CONN_STR = (

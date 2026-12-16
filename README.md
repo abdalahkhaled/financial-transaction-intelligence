@@ -1,6 +1,37 @@
-# Financial Transaction Intelligence Platform (BIDM Capstone Project)
+# Financial Transaction Intelligence Platform (FTIP)
 
-An end-to-end **Data Engineering, Business Intelligence, OLAP, and Data Mining** platform built on the Kaggle *Financial Transactions Dataset* (**13,305,915 transactions**, 2,000 customers, 6,146 cards, 109 MCC categories, and 8,914,963 fraud labels).
+An end-to-end **Data Engineering, OLAP, Exploratory Data Analysis, Machine Learning, and Business Intelligence** capstone platform built on **13,305,915 financial transactions**, **2,000 cardholders**, **6,146 payment cards**, **109 merchant categories**, and **8,914,963 labeled fraud records** (`2010–2019`).
+
+---
+
+## Live Dashboards, Deliverables & Final Documentation
+
+| Resource | Purpose | Access |
+|---|---|---|
+| **Streamlit Web App** | 5-page interactive BI & ML Decision Lab (Dual Live SQL / Cloud Snapshot mode) | [Open Live Streamlit Dashboard](https://financial-transaction-intelligence-brhdzxz38gzmobpexdo6qb.streamlit.app/) |
+| **Power BI Dashboard** | Executive interactive BI report connected to the `FinancialDW.gold` Star Schema | [Open Live Power BI Dashboard](https://app.powerbi.com/view?r=eyJrIjoiY2Y0MTVjYzQtNWQ5ZS00NjAwLTk4NWItNTY0YWVmM2QxMDYwIiwidCI6ImVhZjYyNGM4LWEwYzQtNDE5NS04N2QyLTQ0M2U1ZDc1MTZjZCIsImMiOjh9) |
+| **Google Drive Folder** | Power BI source file (`.pbix`) & full SQL Server backup (`FinancialDW.bak`, ~3.58 GB) | [Open Google Drive Deliverables](https://drive.google.com/drive/folders/1_dLo3-LjtM6DREf_w8OVtJhlzuxJtZFw) |
+| **Final Documentation** | Complete indexed project report (Business Problem → Architecture → ML → Recommendations) | [Read Markdown](docs/Final_Documentation.md) · [Download PDF](docs/Final_Documentation.pdf) |
+
+---
+
+## Project Architecture & Completed Stages
+
+| Stage | Module | Headline Results & Artifacts |
+|---|---|---|
+| **Stages 1–3** | [`Data_Engineering_Package/`](Data_Engineering_Package/README.md) | Medallion ETL (`Bronze → Silver → Gold`) loading **13,305,915** rows into SQL Server **Pure Star Schema** (`FinancialDW.gold`, 5 Dimensions + 6 covering indexes); verified **ROLAP** (`Slice`, `Dice`, `Roll-Up`, `Drill-Down`, `PIVOT`) |
+| **Stage 4** | [`02_EDA_and_Feature_Engineering/`](02_EDA_and_Feature_Engineering/README.md) | Statistical audit (`\$571.84M` net volume, `4.96%` refunds, `0.15%` labeled fraud rate); Welch's $t$-test & $\chi^2$ validation; **12 CSV tables**, **5 charts**, and clean behavioral feature marts |
+| **Stage 5** | [`03_Data_Mining/`](03_Data_Mining/README.md) | **K-Means (`k = 4`)** behavioral segmentation (`1,219` active + `781` inactive cardholders) & **leak-free `HistGradientBoosting` + 2018 Isotonic Calibration** (`PR-AUC 0.684`, `ROC-AUC 0.999`, `80.4%` precision, `87.6%` Recall@2K) |
+| **Stage 6** | [`04_Dashboards/`](04_Dashboards/README.md) | Production **Streamlit + Plotly** 5-page app (Dark/Light mode, live `fraud_model_final.joblib` scorer, threshold simulator, `7.94 MB` Parquet snapshot cache) + **Power BI** executive suite |
+
+---
+
+## Executive Highlights
+
+- **Online Risk Dominance:** `Online Transaction` accounts for `11.7%` of labeled volume yet drives **`65.85%` of all fraud** (`8,779` cases, `0.841%` rate — **8.5×** higher than EMV Chip and **28.5×** higher than Swipe).
+- **Inactivity Opportunity:** **`781` of `2,000` cardholders (`39.05%`)** have zero transactions over 10 years and are separated cleanly from active behavioral clusters as a prime reactivation cohort.
+- **Temporal ML Integrity:** Removing `7` current-snapshot customer attributes prevented look-ahead leakage while retaining **`0.684` PR-AUC** (`TP = 890`, `FP = 217` at `0.9875`; **`92.8%` recall** at the `0.95` cost-optimal operating threshold).
+- **Synthetic Data Governance:** Ablation audits proved `100%` of `2019` test fraud (`1,360` cases) concentrates in `merchant_state = 'Italy'` (`65.04%` historical fraud rate — a documented IBM TabFormer synthetic generator pattern), informing strict production guardrails.
 
 ---
 
@@ -8,75 +39,65 @@ An end-to-end **Data Engineering, Business Intelligence, OLAP, and Data Mining**
 
 ```text
 financial-transaction-intelligence/
-├── Data_Engineering_Package/               # ✅ COMPLETED (Stages 1–3)
-│   ├── 01_ETL_Pipeline/
-│   │   └── full_etl_pipeline.py            # End-to-end chunked Python ETL -> SQL Server
-│   ├── 02_SQL_Queries/
-│   │   ├── 01_ddl_schema.sql               # Star Schema DDL (FinancialDW.gold)
-│   │   ├── 02_indexing.sql                 # 6 Covering Non-Clustered Indexes
-│   │   └── 03_olap_operations.sql          # Slice, Dice, Roll-Up, Drill-Down, Pivot (ROLAP)
-│   ├── 03_Database_and_Schema/
-│   │   ├── FinancialDW_Full_Schema.sql     # Complete schema + indexes script
-│   │   └── README_Restore_FinancialDW.md   # How to restore FinancialDW.bak in SSMS
-│   ├── 04_Architecture_and_Designs/
-│   │   ├── Star_Schema_Design.pdf          # Conformed 5-Dimension Star Schema
-│   │   ├── Medallion_Architecture.pdf      # Bronze -> Silver -> Gold data flow
-│   │   ├── Dataset_Profiling_Report.pdf    # Phase 1 data audit report
-│   │   └── OLAP_Operations_Report.{png,pdf}# Verified OLAP queries & SQL Server outputs
-│   └── 05_Reports/
-│       └── Full_Data_Engineering_Report.pdf# Complete DE & OLAP technical report
+├── README.md                               # Project overview, live links & setup guide
+├── requirements.txt                        # Root Python dependencies (>= minimum versions)
+├── .gitignore                              # Excludes *.bak, raw *.parquet, local stage reports
 │
-├── 02_EDA_and_Feature_Engineering/         # ✅ COMPLETED (Stage 4)
-│   ├── README.md                           # Stage 4 guide & key findings
-│   ├── eda_statistics.py                   # SQL -> Stats, Hypothesis Tests, Features & Charts
-│   ├── EDA_and_Feature_Engineering.ipynb   # Executed EDA notebook (tables + embedded charts)
-│   ├── charts/                             # 5 high-resolution EDA visualizations (.png)
-│   └── stats_output/                       # 12 CSV statistical & feature-mart tables
+├── docs/                                   # Unified Final Project Documentation
+│   ├── Final_Documentation.md              # Full indexed capstone documentation (GitHub view)
+│   └── Final_Documentation.pdf             # Formatted A4 PDF deliverable
 │
-├── 03_Data_Mining/                         # ✅ COMPLETED (Stage 5)
-│   ├── README.md                           # Stage 5 architecture, results & execution guide
-│   ├── sql/                                # SQL extracts (customer mart & labeled fraud)
-│   ├── src/                                # K-Means, final no-snapshot HistGB, ablations, insights & demo
-│   ├── outputs/                            # Segments, metrics, final model, insights & enhancements
-│   ├── reports/                            # Fraud + segmentation reports (PDF/MD), appendix & charts
-│   ├── tests/                              # Offline feature & artifact integrity tests
-│   ├── BIDM_Model_Card.md                  # Final model card
-│   ├── requirements.txt                    # Stage 5 dependencies
-│   └── run_all.ps1                         # One-script rerun from restored warehouse
+├── Data_Engineering_Package/               # Stages 1–3: ETL, Star Schema, SQL & OLAP
+│   ├── README.md
+│   ├── 01_ETL_Pipeline/full_etl_pipeline.py
+│   ├── 02_SQL_Queries/                     # 01_ddl_schema.sql, 02_indexing.sql, 03_olap_operations.sql
+│   ├── 03_Database_and_Schema/             # FinancialDW_Full_Schema.sql & restore guide
+│   └── 04_Architecture_and_Designs/        # Star Schema, Medallion & OLAP diagrams
 │
-├── 04_Dashboards/                          # ✅ COMPLETED (Stage 6)
-│   ├── README.md                           # Dashboard architecture, 5 views & launch guide
-│   ├── app.py                              # Interactive 5-page Streamlit + Plotly BI & ML Dashboard
-│   └── requirements.txt                    # Dashboard dependencies
+├── 02_EDA_and_Feature_Engineering/         # Stage 4: Statistical Audit & Feature Marts
+│   ├── README.md
+│   ├── eda_statistics.py
+│   ├── EDA_and_Feature_Engineering.ipynb
+│   ├── charts/                             # 5 high-resolution EDA charts (.png)
+│   └── stats_output/                       # 12 statistical & customer feature CSVs
 │
-├── .gitignore                              # Excludes *.bak, raw CSV/JSON, & cache files
-└── requirements.txt                        # Pinned Python dependencies
+├── 03_Data_Mining/                         # Stage 5: Segmentation, Fraud ML & Audits
+│   ├── README.md
+│   ├── BIDM_Model_Card.md
+│   ├── requirements.txt
+│   ├── run_all.ps1
+│   ├── sql/                                # 02_customer_mart.sql, 03_fraud_extract.sql
+│   ├── src/                                # K-Means, final no-snapshot HistGB, ablations, demo
+│   ├── tests/                              # Offline unit & artifact integrity tests
+│   ├── charts/                             # 6 Stage 5 visualizations (.png)
+│   └── outputs/                            # fraud_model_final.joblib, segments, metrics & insights
+│
+└── 04_Dashboards/                          # Stage 6: Interactive BI & ML Decision App
+    ├── README.md
+    ├── app.py                              # 5-page Streamlit + Plotly app
+    ├── build_cache.py                      # SQL -> Parquet Cloud Snapshot builder
+    ├── requirements.txt
+    └── cache/                              # 13 pre-aggregated Parquet/JSON snapshots (7.94 MB)
 ```
 
 ---
 
-## Data Warehouse Summary (`FinancialDW.gold`)
+## Quick Start Guide
 
-- **Architecture:** Medallion Flow (`Bronze → Silver → Gold`) + **Pure Star Schema**
-- **OLAP Server Architecture:** **ROLAP** (with SQL Server Specialized SQL extensions `ROLLUP`, `PIVOT`, and covering `INCLUDE` indexes)
-- **Fact Table:** `gold.Fact_Transactions` (**13,305,915 rows** — 1 row per transaction)
-- **Dimensions:** `Dim_Customer` (2,000), `Dim_Card` (6,146), `Dim_Date` (3,591 days, 2010–2019), `Dim_Merchant` (MCC-enriched), `Dim_Location` (25,425 unique locations)
-- **Fraud Distribution:** `13,332` Fraud (`0.15% of the 8,914,963 labelled transactions`) | `8,901,631` Legit | `4,390,952` Unlabeled (`NULL`)
+### 1. Run the Dashboard Offline / Cloud Snapshot Mode (No SQL Server Required)
+```powershell
+pip install -r 04_Dashboards/requirements.txt
+cd 04_Dashboards
+streamlit run app.py
+```
 
----
+### 2. Verify Stage 5 Data Mining Models & Tests Offline
+```powershell
+cd 03_Data_Mining
+python tests\test_feature_logic.py
+python src\predict_demo.py
+```
 
-## Setup Guide for Team Members
-
-### Option A: Restore the Pre-Built Database (Fastest)
-> Note: Because `FinancialDW.bak` (~3.58 GB) exceeds GitHub's 100 MB file limit, share/download it separately (e.g., Google Drive / OneDrive), then follow [`README_Restore_FinancialDW.md`](Data_Engineering_Package/03_Database_and_Schema/README_Restore_FinancialDW.md).
-
-### Option B: Rebuild `FinancialDW` From Raw Kaggle Files
-1. Install Python packages:
-   ```bash
-   pip install -r requirements.txt
-   ```
-2. Run `Data_Engineering_Package/02_SQL_Queries/01_ddl_schema.sql` in SSMS.
-3. Update `DATA_DIR` in `Data_Engineering_Package/01_ETL_Pipeline/full_etl_pipeline.py` and run it.
-4. Run `Data_Engineering_Package/02_SQL_Queries/02_indexing.sql` in SSMS.
-5. Run `python 02_EDA_and_Feature_Engineering/eda_statistics.py` to regenerate all EDA statistics, feature marts, and charts!
-
+### 3. Restore or Rebuild `FinancialDW` Locally (Optional Full Warehouse Mode)
+- **Fastest (Restore Backup):** Download `FinancialDW.bak` from the [Google Drive Deliverables Folder](https://drive.google.com/drive/folders/1_dLo3-LjtM6DREf_w8OVtJhlzuxJtZFw) and follow [`README_Restore_FinancialDW.md`](Data_Engineering_Package/03_Database_and_Schema/README_Restore_FinancialDW.md).
+- **Rebuild From Raw Kaggle Files:** Install `pip install -r requirements.txt`, execute [`01_ddl_schema.sql`](Data_Engineering_Package/02_SQL_Queries/01_ddl_schema.sql), run [`full_etl_pipeline.py`](Data_Engineering_Package/01_ETL_Pipeline/full_etl_pipeline.py), apply [`02_indexing.sql`](Data_Engineering_Package/02_SQL_Queries/02_indexing.sql), then run `eda_statistics.py` and `03_Data_Mining/run_all.ps1`.

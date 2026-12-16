@@ -6,7 +6,11 @@ This folder contains the **FTIP (Financial Transaction Intelligence Platform)** 
 
 Both modes integrate live with the Stage 5 Data Mining artifacts in `../03_Data_Mining/outputs/`.
 
-> **Note on Power BI (`.pbix`):** Because the Power BI report file exceeds GitHub's size limit when bundled alongside warehouse data, it is shared separately via Drive alongside `FinancialDW.bak`. Both Power BI and the Streamlit dashboard share the same `FinancialDW.gold` Pure Star Schema.
+> **Live Deployments & Files:**
+> - **Streamlit Interactive Web App:** [Open Live Streamlit Dashboard](https://financial-transaction-intelligence-brhdzxz38gzmobpexdo6qb.streamlit.app/)
+> - **Power BI Interactive Report:** [Open Live Power BI Dashboard](https://app.powerbi.com/view?r=eyJrIjoiY2Y0MTVjYzQtNWQ5ZS00NjAwLTk4NWItNTY0YWVmM2QxMDYwIiwidCI6ImVhZjYyNGM4LWEwYzQtNDE5NS04N2QyLTQ0M2U1ZDc1MTZjZCIsImMiOjh9)
+> - **Power BI `.pbix` & `FinancialDW.bak`:** [Google Drive Deliverables Folder](https://drive.google.com/drive/folders/1_dLo3-LjtM6DREf_w8OVtJhlzuxJtZFw)
+> Both Power BI and the Streamlit dashboard share the same `FinancialDW.gold` Pure Star Schema.
 
 ---
 

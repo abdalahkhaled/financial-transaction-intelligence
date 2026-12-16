@@ -2,7 +2,7 @@
 
 Reads data/fraud_labeled.parquet, outputs/customer_segments.csv and
 outputs/fraud_model_final.joblib. Writes CSV/JSON tables to outputs/insights/
-and PNG charts to reports/charts/.
+and PNG charts to charts/.
 """
 import json
 from pathlib import Path
@@ -18,7 +18,7 @@ from sklearn.metrics import average_precision_score, precision_recall_curve
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "outputs" / "insights"
-CHARTS = ROOT / "reports" / "charts"
+CHARTS = ROOT / "charts"
 NUMERIC = ["amount", "transaction_hour", "is_weekend", "is_refund",
            "has_chip", "credit_limit", "amount_to_limit", "hour_sin", "hour_cos"]
 CATEGORICAL = ["use_chip", "card_brand", "card_type", "mcc_description",

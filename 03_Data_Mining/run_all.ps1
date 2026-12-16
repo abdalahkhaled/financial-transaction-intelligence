@@ -24,4 +24,4 @@ if ($IncludeEDA) {
     python -m jupyter nbconvert --to notebook --execute ..\02_EDA_and_Feature_Engineering\EDA_and_Feature_Engineering.ipynb --output EDA_and_Feature_Engineering.ipynb --output-dir ..\02_EDA_and_Feature_Engineering
 }
 
-Write-Host "All Stage 5 Data Mining steps finished. Outputs in outputs\ and charts in reports\charts\."
+Write-Host "All Stage 5 Data Mining steps finished. Outputs in outputs\ and charts in charts\."

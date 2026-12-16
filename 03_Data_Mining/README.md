@@ -40,11 +40,7 @@ It solves two core mining tasks plus statistical validation and explainability e
 │   ├── gap_fixes/                         # Ablation results, threshold cost table, error analysis & ARI stability
 │   ├── insights/                          # Labeled EDA summaries, permutation importance & segment fraud link
 │   └── enhancements/                      # Statistical tests, GMM/RFM comparison, Beta-Binomial & rules
-└── reports/
-    ├── BIDM_Fraud_Detection_Report.md / .pdf
-    ├── BIDM_Customer_Segmentation_Insights_Report.md / .pdf
-    ├── BIDM_Enhancements_Appendix.md
-    └── charts/                            # Canonical report visualizations (.png)
+├── charts/                                # Stage 5 visualizations (.png)
 ```
 
 > **Note:** Raw/extracted `data/*.parquet` files (`~400+ MB`) are ignored by `.gitignore` and generated locally via `src/extract_data.py`.
@@ -101,4 +97,4 @@ cd 03_Data_Mining
 
 ## Downstream Integration
 - **Stage 6 Dashboard (`../04_Dashboards/app.py`):** Page `03 | Customers & Segments` consumes `outputs/customer_segments_complete_2000.csv`, and Page `05 | ML Models & Decision Lab` consumes `fraud_model_final.joblib`, `metrics.json`, `permutation_importance.csv`, `threshold_cost_table.csv`, and `association_rules_fraud.csv`.
-- **Detailed Reports:** See [`BIDM_Model_Card.md`](BIDM_Model_Card.md), [`reports/BIDM_Fraud_Detection_Report.md`](reports/BIDM_Fraud_Detection_Report.md), [`reports/BIDM_Customer_Segmentation_Insights_Report.md`](reports/BIDM_Customer_Segmentation_Insights_Report.md), and [`reports/BIDM_Enhancements_Appendix.md`](reports/BIDM_Enhancements_Appendix.md).
+- **Model Documentation:** See [`BIDM_Model_Card.md`](BIDM_Model_Card.md) for full governance details.

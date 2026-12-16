@@ -25,6 +25,10 @@ env/
 # Power BI temp/cache
 *.pbix.tmp
 
+# Local stage business reports (excluded from GitHub; unified Final Documentation lives in docs/)
+02_EDA_and_Feature_Engineering/reports/
+03_Data_Mining/reports/
+
 # Ignore early dev duplicates at root (clean versions are inside Data_Engineering_Package/)
 /etl/
 /sql/

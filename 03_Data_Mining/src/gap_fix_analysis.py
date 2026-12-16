@@ -25,7 +25,7 @@ from sklearn.preprocessing import OrdinalEncoder, StandardScaler
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "outputs/gap_fixes"
-CHARTS = ROOT / "reports/charts"
+CHARTS = ROOT / "charts"
 NUMERIC = ["amount", "transaction_hour", "is_weekend", "is_refund",
            "current_age", "yearly_income", "total_debt", "credit_score",
            "num_credit_cards", "has_chip", "credit_limit",

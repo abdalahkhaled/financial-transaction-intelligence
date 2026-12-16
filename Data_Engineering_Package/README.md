@@ -17,7 +17,4 @@ This folder contains the complete, verified Data Engineering, Data Warehousing, 
 - **`04_Architecture_and_Designs/`**
   - `Star_Schema_Design.pdf` — Final refined Star Schema diagram.
   - `Medallion_Architecture.pdf` — Medallion layers diagram (Bronze → Silver → Gold).
-  - `OLAP_Operations_Report.png` & `.pdf` — Visual report of the 5 OLAP SQL queries, business questions, and verified outputs.
-  - `Dataset_Profiling_Report.pdf` — Phase 1 dataset profiling & audit summary.
-- **`05_Reports/`**
-  - `Full_Data_Engineering_Report.pdf` — Complete Data Engineering & OLAP report from Business Problem to ROLAP justification and Initial Insights.
+  - `OLAP_Operations_Report.png` — Visual report of the 5 OLAP SQL queries, business questions, and verified outputs.
